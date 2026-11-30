@@ -16,6 +16,7 @@ import type {
   IncomeDto,
   IncomeAggregationsResponse,
   GeneratorGenerateResponse,
+  GeneratorCopyResponse,
   CalendarProjectionItemDto,
   VaultGetForEditResponse,
   VaultItemDetailDto,
@@ -137,7 +138,8 @@ export const ipcClient = {
   },
   generator: {
     generate: (request: { length: number; uppercase: boolean; lowercase: boolean; numbers: boolean; symbols: boolean }): Promise<GeneratorGenerateResponse> =>
-      window.vaultApi.generator.generate(request)
+      window.vaultApi.generator.generate(request),
+    copy: (password: string): Promise<GeneratorCopyResponse> => window.vaultApi.generator.copy({ password })
   },
   backup: {
     export: (exportPassphrase: string, confirmPassphrase: string): Promise<BackupExportResponse> =>

@@ -49,6 +49,6 @@ export function registerIpcHandlers(
   registerTaskHandlers(ipcMain, services.task)
   registerIncomeHandlers(ipcMain, services.income)
   registerCalendarHandlers(ipcMain, services.calendar)
-  registerGeneratorHandlers(ipcMain, services.generator)
+  registerGeneratorHandlers(ipcMain, { generator: services.generator, clipboard: services.clipboard, activity: services.activity })
   registerSearchHandlers(ipcMain, services.search)
 }

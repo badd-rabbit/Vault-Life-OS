@@ -380,6 +380,15 @@ export const generatorGenerateResponseSchema = z.object({
 export type GeneratorGenerateRequest = z.infer<typeof generatorGenerateRequestSchema>
 export type GeneratorGenerateResponse = z.infer<typeof generatorGenerateResponseSchema>
 
+export const generatorCopyRequestSchema = z.object({
+  password: z.string().min(1).max(256)
+})
+export const generatorCopyResponseSchema = z.object({
+  ok: z.boolean()
+})
+export type GeneratorCopyRequest = z.infer<typeof generatorCopyRequestSchema>
+export type GeneratorCopyResponse = z.infer<typeof generatorCopyResponseSchema>
+
 const calendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
 
 export const calendarProjectionItemSchema = z.object({

@@ -40,6 +40,8 @@ import {
   incomeAggregationsResponseSchema,
   generatorGenerateRequestSchema,
   generatorGenerateResponseSchema,
+  generatorCopyRequestSchema,
+  generatorCopyResponseSchema,
   incomeCreateRequestSchema,
   incomeCreateResponseSchema,
   incomeDeleteRequestSchema,
@@ -95,6 +97,7 @@ import {
   type IncomeDto,
   type IncomeAggregationsResponse,
   type GeneratorGenerateResponse,
+  type GeneratorCopyResponse,
   type CalendarProjectionItemDto,
   type VaultGetForEditResponse,
   type VaultItemDetailDto,
@@ -322,6 +325,11 @@ const vaultApi = {
       const req = generatorGenerateRequestSchema.parse(request)
       const result = await ipcRenderer.invoke(IPC_CHANNELS.generator.generate, req)
       return generatorGenerateResponseSchema.parse(result)
+    },
+    copy: async (request: unknown): Promise<GeneratorCopyResponse> => {
+      const req = generatorCopyRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.generator.copy, req)
+      return generatorCopyResponseSchema.parse(result)
     }
   },
   backup: {

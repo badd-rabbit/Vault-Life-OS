@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import { ipcClient } from '../../lib/ipc-client'
+import { getPasswordStrength } from './password-strength'
 
 function cleanErrorMessage(e: unknown): string {
   const raw = e instanceof Error ? e.message : String(e)
@@ -18,7 +19,9 @@ export function PasswordGeneratorScreen(): JSX.Element {
   const [symbols, setSymbols] = useState(true)
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isCopying, setIsCopying] = useState(false)
 
   const impossibleConfig = useMemo(
     () => !uppercase && !lowercase && !numbers && !symbols,
@@ -26,6 +29,7 @@ export function PasswordGeneratorScreen(): JSX.Element {
   )
 
   const validationMessage = impossibleConfig ? 'Select at least one character set.' : null
+  const strength = useMemo(() => (password ? getPasswordStrength(password) : null), [password])
 
   function clampLength(value: number): number {
     if (Number.isNaN(value)) return 16
@@ -35,6 +39,7 @@ export function PasswordGeneratorScreen(): JSX.Element {
   async function handleGenerate(): Promise<void> {
     if (impossibleConfig || isGenerating) return
     setError(null)
+    setCopyFeedback(null)
     setIsGenerating(true)
     try {
       const res = await ipcClient.generator.generate({
@@ -51,6 +56,23 @@ export function PasswordGeneratorScreen(): JSX.Element {
       setIsGenerating(false)
     }
   }
+
+  async function handleCopy(): Promise<void> {
+    if (!password || isCopying) return
+    setError(null)
+    setCopyFeedback(null)
+    setIsCopying(true)
+    try {
+      await ipcClient.generator.copy(password)
+      setCopyFeedback('Copied to clipboard. It will clear automatically.')
+    } catch (e) {
+      setError(cleanErrorMessage(e))
+    } finally {
+      setIsCopying(false)
+    }
+  }
+
+  const generateLabel = isGenerating ? 'Generating...' : password ? 'Regenerate' : 'Generate password'
 
   return (
     <div className="space-y-6">
@@ -137,7 +159,7 @@ export function PasswordGeneratorScreen(): JSX.Element {
           </label>
         </fieldset>
 
-        <div id={statusId} aria-live="polite" className="min-h-5">
+        <div id={statusId} aria-live="polite" className="min-h-5 space-y-1">
           {validationMessage && (
             <p className="text-sm text-status-danger" role="status">
               {validationMessage}
@@ -148,16 +170,29 @@ export function PasswordGeneratorScreen(): JSX.Element {
               {error}
             </p>
           )}
+          {copyFeedback && !validationMessage && !error && (
+            <p className="text-sm text-text-secondary" role="status">
+              {copyFeedback}
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={() => void handleGenerate()}
             disabled={impossibleConfig || isGenerating}
           >
-            {isGenerating ? 'Generating...' : 'Generate password'}
+            {generateLabel}
+          </button>
+          <button
+            type="button"
+            className="rounded-lg border border-border-subtle px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={() => void handleCopy()}
+            disabled={!password || isCopying}
+          >
+            {isCopying ? 'Copying...' : 'Copy'}
           </button>
         </div>
 
@@ -175,8 +210,17 @@ export function PasswordGeneratorScreen(): JSX.Element {
             autoComplete="off"
             spellCheck={false}
           />
+          <div className="mt-2" aria-live="polite">
+            {strength ? (
+              <p className="text-sm text-text-secondary">
+                Strength: <span className="font-medium text-text-primary">{strength.label}</span>
+              </p>
+            ) : (
+              <p className="text-sm text-text-muted">Strength: No password generated</p>
+            )}
+          </div>
           <p className="text-xs text-text-muted mt-2">
-            Copy, strength, and regenerate controls will be added in a later task.
+            Copy uses clipboard auto-clear. Strength is a local heuristic and not a guarantee.
           </p>
         </div>
       </section>
