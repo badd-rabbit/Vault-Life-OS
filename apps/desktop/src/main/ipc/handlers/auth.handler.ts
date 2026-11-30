@@ -1,0 +1,58 @@
+import type { IpcMain } from 'electron'
+import { IPC_CHANNELS } from '@shared/ipc/channels'
+import {
+  authBiometricStatusResponseSchema,
+  authOkResponseSchema,
+  authReauthRequestSchema,
+  authReauthStatusResponseSchema,
+  authSetupRequestSchema,
+  authStatusResponseSchema,
+  authUnlockRequestSchema,
+  emptyRequestSchema
+} from '@shared/ipc/contracts'
+import { handleValidated } from '../validate'
+import type { AuthService } from '../../services/auth/auth-service'
+
+export function registerAuthHandlers(ipcMain: IpcMain, auth: AuthService): void {
+  handleValidated(ipcMain, IPC_CHANNELS.auth.status, emptyRequestSchema, authStatusResponseSchema, async () => ({
+    initialized: auth.isInitialized(),
+    unlocked: auth.isUnlocked()
+  }))
+  handleValidated(ipcMain, IPC_CHANNELS.auth.setup, authSetupRequestSchema, authOkResponseSchema, async (req) => {
+    auth.setup({ masterPassword: req.masterPassword })
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.unlock, authUnlockRequestSchema, authOkResponseSchema, async (req) => {
+    auth.unlock(req.masterPassword)
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.lock, emptyRequestSchema, authOkResponseSchema, async () => {
+    auth.lock()
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.reauth, authReauthRequestSchema, authOkResponseSchema, async (req) => {
+    auth.reauth(req.masterPassword)
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.reauthStatus, emptyRequestSchema, authReauthStatusResponseSchema, async () => ({
+    recent: auth.hasRecentReauth(),
+    windowMs: auth.getReauthWindowMs()
+  }))
+  handleValidated(ipcMain, IPC_CHANNELS.auth.biometricStatus, emptyRequestSchema, authBiometricStatusResponseSchema, async () => auth.getBiometricStatus())
+  handleValidated(ipcMain, IPC_CHANNELS.auth.biometricEnroll, emptyRequestSchema, authOkResponseSchema, async () => {
+    auth.enrollBiometric()
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.biometricDisable, emptyRequestSchema, authOkResponseSchema, async () => {
+    auth.disableBiometric()
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.unlockBiometric, emptyRequestSchema, authOkResponseSchema, async () => {
+    await auth.unlockWithBiometric()
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.reauthBiometric, emptyRequestSchema, authOkResponseSchema, async () => {
+    await auth.reauthWithBiometric()
+    return { ok: true }
+  })
+}

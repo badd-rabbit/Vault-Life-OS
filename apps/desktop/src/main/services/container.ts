@@ -1,0 +1,56 @@
+import { CryptoService } from './crypto/crypto-service'
+import { DbService } from './db/db-service'
+import { AuthService } from './auth/auth-service'
+import { VaultService } from './vault/vault-service'
+import { ActivityService } from './activity/activity-service'
+import { ClipboardService } from './clipboard/clipboard-service'
+import { BiometricsService, type BiometricDeps } from './biometrics/biometrics-service'
+import { ExportService } from './backup/export-service'
+import { ProfileService } from './profile/profile-service'
+import { SettingsService } from './settings/settings-service'
+import { FolderService } from './folder/folder-service'
+import { SearchService } from './search/search-service'
+import { TaskService } from './task/task-service'
+import { IncomeService } from './income/income-service'
+import { CalendarService } from './calendar/calendar-service'
+
+export interface AppServices {
+  crypto: CryptoService
+  db: DbService
+  auth: AuthService
+  vault: VaultService
+  activity: ActivityService
+  clipboard: ClipboardService
+  biometrics: BiometricsService
+  export: ExportService
+  profile: ProfileService
+  settings: SettingsService
+  folder: FolderService
+  search: SearchService
+  task: TaskService
+  income: IncomeService
+  calendar: CalendarService
+}
+
+export function createAppServices(
+  paths: { dbPath: string; metaPath: string; biometricKeyPath: string; profileDir: string },
+  biometricDeps: BiometricDeps,
+  appVersion: string
+): AppServices {
+  const crypto = new CryptoService()
+  const db = new DbService()
+  const activity = new ActivityService()
+  const vault = new VaultService(crypto, activity)
+  const biometrics = new BiometricsService({ keyPath: paths.biometricKeyPath, deps: biometricDeps })
+  const profile = new ProfileService(crypto, paths.profileDir, activity)
+  const settings = new SettingsService()
+  const folder = new FolderService(crypto, activity)
+  const search = new SearchService(crypto)
+  const task = new TaskService(crypto, activity)
+  const income = new IncomeService(crypto, activity)
+  const calendar = new CalendarService(crypto)
+  const auth = new AuthService({ dbPath: paths.dbPath, metaPath: paths.metaPath, crypto, db, vault, activity, biometrics, profile, settings, folder, search, task, income, calendar })
+  const clipboard = new ClipboardService()
+  const exportSvc = new ExportService({ crypto, vault, activity, appVersion })
+  return { crypto, db, auth, vault, activity, clipboard, biometrics, export: exportSvc, profile, settings, folder, search, task, income, calendar }
+}
