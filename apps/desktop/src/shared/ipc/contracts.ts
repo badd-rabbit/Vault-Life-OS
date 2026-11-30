@@ -363,6 +363,23 @@ export const incomeAggregationsResponseSchema = z.object({
 
 export type IncomeAggregationsResponse = z.infer<typeof incomeAggregationsResponseSchema>
 
+export const generatorGenerateRequestSchema = z
+  .object({
+    length: z.number().int().min(8).max(128),
+    uppercase: z.boolean(),
+    lowercase: z.boolean(),
+    numbers: z.boolean(),
+    symbols: z.boolean()
+  })
+  .refine((v) => v.uppercase || v.lowercase || v.numbers || v.symbols, {
+    message: 'At least one character set must be enabled'
+  })
+export const generatorGenerateResponseSchema = z.object({
+  password: z.string().min(1)
+})
+export type GeneratorGenerateRequest = z.infer<typeof generatorGenerateRequestSchema>
+export type GeneratorGenerateResponse = z.infer<typeof generatorGenerateResponseSchema>
+
 const calendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD')
 
 export const calendarProjectionItemSchema = z.object({

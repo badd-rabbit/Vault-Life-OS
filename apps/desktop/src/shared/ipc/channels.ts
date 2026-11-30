@@ -57,6 +57,9 @@ export const IPC_CHANNELS = {
   search: {
     query: 'search:query'
   },
+  generator: {
+    generate: 'generator:generate'
+  },
   backup: {
     export: 'backup:export'
   },

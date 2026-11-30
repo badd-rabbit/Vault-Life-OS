@@ -38,6 +38,8 @@ import {
   taskProjectionsResponseSchema,
   incomeAggregationsRequestSchema,
   incomeAggregationsResponseSchema,
+  generatorGenerateRequestSchema,
+  generatorGenerateResponseSchema,
   incomeCreateRequestSchema,
   incomeCreateResponseSchema,
   incomeDeleteRequestSchema,
@@ -92,6 +94,7 @@ import {
   type TaskProjectionsResponse,
   type IncomeDto,
   type IncomeAggregationsResponse,
+  type GeneratorGenerateResponse,
   type CalendarProjectionItemDto,
   type VaultGetForEditResponse,
   type VaultItemDetailDto,
@@ -312,6 +315,13 @@ const vaultApi = {
       const req = searchQueryRequestSchema.parse(request)
       const result = await ipcRenderer.invoke(IPC_CHANNELS.search.query, req)
       return searchQueryResponseSchema.parse(result)
+    }
+  },
+  generator: {
+    generate: async (request: unknown): Promise<GeneratorGenerateResponse> => {
+      const req = generatorGenerateRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.generator.generate, req)
+      return generatorGenerateResponseSchema.parse(result)
     }
   },
   backup: {

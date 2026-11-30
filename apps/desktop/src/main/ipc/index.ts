@@ -9,6 +9,7 @@ import { registerSearchHandlers } from './handlers/search.handler'
 import { registerTaskHandlers } from './handlers/task.handler'
 import { registerIncomeHandlers } from './handlers/income.handler'
 import { registerCalendarHandlers } from './handlers/calendar.handler'
+import { registerGeneratorHandlers } from './handlers/generator.handler'
 import type { AuthService } from '../services/auth/auth-service'
 import type { VaultService } from '../services/vault/vault-service'
 import type { ActivityService } from '../services/activity/activity-service'
@@ -20,6 +21,7 @@ import type { SearchService } from '../services/search/search-service'
 import type { TaskService } from '../services/task/task-service'
 import type { IncomeService } from '../services/income/income-service'
 import type { CalendarService } from '../services/calendar/calendar-service'
+import type { PasswordGeneratorService } from '../services/password-generator/password-generator.service'
 
 export function registerIpcHandlers(
   ipcMain: IpcMain,
@@ -35,6 +37,7 @@ export function registerIpcHandlers(
     task: TaskService
     income: IncomeService
     calendar: CalendarService
+    generator: PasswordGeneratorService
   }
 ): void {
   registerAppHandlers(ipcMain)
@@ -46,5 +49,6 @@ export function registerIpcHandlers(
   registerTaskHandlers(ipcMain, services.task)
   registerIncomeHandlers(ipcMain, services.income)
   registerCalendarHandlers(ipcMain, services.calendar)
+  registerGeneratorHandlers(ipcMain, services.generator)
   registerSearchHandlers(ipcMain, services.search)
 }

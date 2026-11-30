@@ -15,6 +15,7 @@ import type {
   TaskProjectionsResponse,
   IncomeDto,
   IncomeAggregationsResponse,
+  GeneratorGenerateResponse,
   CalendarProjectionItemDto,
   VaultGetForEditResponse,
   VaultItemDetailDto,
@@ -133,6 +134,10 @@ export const ipcClient = {
   search: {
     query: (request: { q: string; modules?: Array<'vault' | 'folder' | 'task' | 'income'>; limit?: number; vaultTypes?: Array<'password_login' | 'secure_note' | 'payment_card' | 'identity'>; favoriteOnly?: boolean }): Promise<SearchQueryResponse> =>
       window.vaultApi.search.query(request)
+  },
+  generator: {
+    generate: (request: { length: number; uppercase: boolean; lowercase: boolean; numbers: boolean; symbols: boolean }): Promise<GeneratorGenerateResponse> =>
+      window.vaultApi.generator.generate(request)
   },
   backup: {
     export: (exportPassphrase: string, confirmPassphrase: string): Promise<BackupExportResponse> =>

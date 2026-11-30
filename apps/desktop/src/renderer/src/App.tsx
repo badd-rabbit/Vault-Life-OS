@@ -14,6 +14,9 @@ const TasksScreen = lazy(() => import('./features/tasks/TasksScreen').then((m) =
 const DashboardScreen = lazy(() => import('./features/dashboard/DashboardScreen').then((m) => ({ default: m.DashboardScreen })))
 const IncomeScreen = lazy(() => import('./features/income/IncomeScreen').then((m) => ({ default: m.IncomeScreen })))
 const CalendarScreen = lazy(() => import('./features/calendar/CalendarScreen').then((m) => ({ default: m.CalendarScreen })))
+const PasswordGeneratorScreen = lazy(() =>
+  import('./features/generator/PasswordGeneratorScreen').then((m) => ({ default: m.PasswordGeneratorScreen }))
+)
 const PlaceholderScreen = lazy(() =>
   import('./features/placeholders/PlaceholderScreen').then((m) => ({ default: m.PlaceholderScreen }))
 )
@@ -177,7 +180,7 @@ export default function App(): JSX.Element {
           <Route path="/income" element={<IncomeScreen />} />
           <Route path="/folders" element={<FoldersScreen />} />
           <Route path="/favorites" element={<FavoritesScreen />} />
-          <Route path="/generator" element={<PlaceholderScreen title="Generate password" description="Create strong passwords with configurable rules and strength checks." />} />
+          <Route path="/generator" element={<PasswordGeneratorScreen />} />
           <Route path="/activity" element={<PlaceholderScreen title="Activity log" description="Review important actions inside the app with safe metadata." />} />
           <Route
             path="/settings"
