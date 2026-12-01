@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Eye, EyeOff, LayoutGrid, LayoutList, Plus, Star, Trash2, X } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ipcClient } from '../../lib/ipc-client'
 import type { FolderListItemDto, VaultItemDetailDto, VaultItemSummaryDto } from '@shared/ipc/contracts'
 import { SENSITIVE_FIELD_ALLOWLIST } from '@shared/domain/vault-schemas'
+import { parseGeneratorPrefillState } from './generator-prefill'
 
 type ItemType = VaultItemSummaryDto['type']
 
@@ -159,12 +160,17 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
   const detailDialogRef = useRef<HTMLDivElement | null>(null)
   const reauthDialogRef = useRef<HTMLDivElement | null>(null)
   const reauthTriggerRef = useRef<HTMLElement | null>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const consumedOpenRef = useRef<string | null>(null)
+  const prefillConsumedRef = useRef(false)
+  const createTitleRef = useRef<HTMLInputElement | null>(null)
   const handleSelectRef = useRef<(id: string, trigger?: HTMLElement | null) => Promise<void>>(async () => {})
   const [type, setType] = useState<ItemType>('password_login')
   const [title, setTitle] = useState('')
   const [form, setForm] = useState<FormState>(defaultForm())
+  const [prefillStatus, setPrefillStatus] = useState<string | null>(null)
   const [createTags, setCreateTags] = useState('')
   const [createFolderId, setCreateFolderId] = useState<string | null>(null)
   const [createFavorite, setCreateFavorite] = useState(false)
@@ -212,6 +218,27 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
     }
     void load().catch((e) => setError(cleanErrorMessage(e)))
   }, [])
+
+  useEffect(() => {
+    if (prefillConsumedRef.current) return
+    const prefill = parseGeneratorPrefillState(location.state)
+    if (!prefill) return
+    prefillConsumedRef.current = true
+
+    setType('password_login')
+    setForm((prev) => ({ ...prev, password: prefill.password }))
+    setCreateFolderId((prev) => {
+      if (!prev) return prev
+      const folder = folders.find((f) => f.id === prev)
+      if (!folder) return prev
+      return folder.kind === 'password' ? prev : null
+    })
+    setPrefillStatus('Generated password added to the new credential form.')
+    setError(null)
+
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: {} })
+    requestAnimationFrame(() => createTitleRef.current?.focus())
+  }, [location.pathname, location.search, location.state, navigate, folders])
 
   function updateForm<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -736,6 +763,11 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
       </header>
 
       {error && <div className="rounded-lg border border-status-danger/30 bg-red-50 p-3 text-sm text-status-danger">{error}</div>}
+      {prefillStatus && !error && (
+        <div className="rounded-lg border border-border-subtle bg-surface-elevated p-3 text-sm text-text-secondary" role="status" aria-live="polite">
+          {prefillStatus}
+        </div>
+      )}
 
       {reauthFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
@@ -893,6 +925,7 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
             <label className="block text-sm">
               <span className="mb-1 block text-text-muted">Title</span>
               <input
+                ref={createTitleRef}
                 className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2"
                 placeholder="Title"
                 value={title}

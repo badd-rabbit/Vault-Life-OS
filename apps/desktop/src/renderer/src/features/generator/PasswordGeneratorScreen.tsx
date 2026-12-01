@@ -1,5 +1,7 @@
 import { useId, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { ipcClient } from '../../lib/ipc-client'
+import type { GeneratorPrefillState } from '../locker/generator-prefill'
 import { getPasswordStrength } from './password-strength'
 
 function cleanErrorMessage(e: unknown): string {
@@ -8,6 +10,7 @@ function cleanErrorMessage(e: unknown): string {
 }
 
 export function PasswordGeneratorScreen(): JSX.Element {
+  const navigate = useNavigate()
   const lengthId = useId()
   const lengthSliderId = useId()
   const outputId = useId()
@@ -70,6 +73,15 @@ export function PasswordGeneratorScreen(): JSX.Element {
     } finally {
       setIsCopying(false)
     }
+  }
+
+  function handleUseInNewCredential(): void {
+    if (!password) return
+    const state: GeneratorPrefillState = {
+      prefillGeneratedPassword: password,
+      prefillCredentialType: 'password_login'
+    }
+    navigate('/locker', { state })
   }
 
   const generateLabel = isGenerating ? 'Generating...' : password ? 'Regenerate' : 'Generate password'
@@ -193,6 +205,14 @@ export function PasswordGeneratorScreen(): JSX.Element {
             disabled={!password || isCopying}
           >
             {isCopying ? 'Copying...' : 'Copy'}
+          </button>
+          <button
+            type="button"
+            className="rounded-lg border border-border-subtle px-4 py-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            onClick={handleUseInNewCredential}
+            disabled={!password}
+          >
+            Use in new credential
           </button>
         </div>
 
