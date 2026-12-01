@@ -2,6 +2,7 @@ import type { IpcMain } from 'electron'
 import { IPC_CHANNELS } from '@shared/ipc/channels'
 import {
   authBiometricStatusResponseSchema,
+  authChangeMasterPasswordRequestSchema,
   authOkResponseSchema,
   authReauthRequestSchema,
   authReauthStatusResponseSchema,
@@ -37,6 +38,16 @@ export function registerAuthHandlers(ipcMain: IpcMain, auth: AuthService): void 
     auth.reauth(req.masterPassword)
     return { ok: true }
   })
+  handleValidated(
+    ipcMain,
+    IPC_CHANNELS.auth.changeMasterPassword,
+    authChangeMasterPasswordRequestSchema,
+    authOkResponseSchema,
+    async (req) => {
+      auth.changeMasterPassword(req.currentPassword, req.newMasterPassword)
+      return { ok: true }
+    }
+  )
   handleValidated(ipcMain, IPC_CHANNELS.auth.reauthStatus, emptyRequestSchema, authReauthStatusResponseSchema, async () => ({
     recent: auth.hasRecentReauth(),
     windowMs: auth.getReauthWindowMs()

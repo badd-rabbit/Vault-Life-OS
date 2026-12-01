@@ -5,6 +5,7 @@ import { AppShell } from './app/AppShell'
 import { AppearanceControls } from './components/theme/AppearanceControls'
 import { AutoLockControls } from './components/settings/AutoLockControls'
 import { RecoveryControls } from './components/settings/RecoveryControls'
+import { MasterPasswordControls } from './components/settings/MasterPasswordControls'
 import { ipcClient } from './lib/ipc-client'
 import { syncAppearanceSettingsOnUnlock } from './lib/settings-sync'
 import { useAutoLock } from './lib/use-auto-lock'
@@ -373,6 +374,7 @@ export default function App(): JSX.Element {
                     <h2 className="text-sm font-semibold text-text-primary">Security</h2>
                     <AutoLockControls />
                     <RecoveryControls />
+                    <MasterPasswordControls />
                   </section>
                 </div>
               </PlaceholderScreen>

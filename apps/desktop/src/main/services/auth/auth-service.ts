@@ -370,6 +370,51 @@ export class AuthService {
     return { recoveryCode }
   }
 
+  changeMasterPassword(currentPassword: string, newMasterPassword: string): void {
+    if (!this.isUnlocked() || !this.vek) throw new Error('Vault is locked')
+    this.requireRecentReauth()
+
+    if (!newMasterPassword || newMasterPassword.length < 8) {
+      throw new Error('Master password must be at least 8 characters')
+    }
+    if (currentPassword === newMasterPassword) {
+      throw new Error('New master password must be different')
+    }
+
+    const meta = this.readMeta()
+    const currentKek = this.crypto.deriveKek(currentPassword, meta.kdf)
+    try {
+      this.crypto.unwrapKey(meta.wrappedVek, currentKek)
+    } catch {
+      void this.activity?.append({
+        eventType: 'settings',
+        result: 'failure',
+        metadata: { action: 'master_password_change', reason: 'invalid_current_password' }
+      })
+      throw new Error('Invalid master password')
+    }
+
+    const now = new Date().toISOString()
+    const nextKdf = this.crypto.generateKdfParams(this.kdfParamOverrides)
+    const nextKek = this.crypto.deriveKek(newMasterPassword, nextKdf)
+    const nextWrappedVek = this.crypto.wrapKey(this.vek, nextKek)
+
+    const nextMeta: AuthMeta = {
+      ...meta,
+      kdf: nextKdf,
+      wrappedVek: nextWrappedVek,
+      updatedAt: now
+    }
+    // Q4=A: recovery remains valid (wraps same VEK). Q1=A: biometric enrollment remains valid (VEK unchanged).
+    this.writeMeta(nextMeta)
+
+    void this.activity?.append({
+      eventType: 'settings',
+      result: 'success',
+      metadata: { action: 'master_password_change' }
+    })
+  }
+
   useRecoveryCode(recoveryCode: string, newMasterPassword: string): void {
     if (!this.isInitialized()) throw new Error('Vault not initialized')
     if (this.isUnlocked()) throw new Error('Vault is already unlocked')

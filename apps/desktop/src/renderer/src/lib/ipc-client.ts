@@ -35,6 +35,8 @@ export const ipcClient = {
     unlock: (masterPassword: string): Promise<{ ok: boolean }> => window.vaultApi.auth.unlock({ masterPassword }),
     lock: (): Promise<{ ok: boolean }> => window.vaultApi.auth.lock(),
     reauth: (masterPassword: string): Promise<{ ok: boolean }> => window.vaultApi.auth.reauth({ masterPassword }),
+    changeMasterPassword: (currentPassword: string, newMasterPassword: string): Promise<{ ok: boolean }> =>
+      window.vaultApi.auth.changeMasterPassword({ currentPassword, newMasterPassword }),
     reauthStatus: (): Promise<AuthReauthStatusResponse> => window.vaultApi.auth.reauthStatus(),
     recoveryStatus: (): Promise<AuthRecoveryStatusResponse> => window.vaultApi.auth.recoveryStatus(),
     recoveryGenerate: (): Promise<AuthRecoveryGenerateResponse> => window.vaultApi.auth.recoveryGenerate(),

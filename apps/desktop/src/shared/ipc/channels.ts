@@ -9,6 +9,7 @@ export const IPC_CHANNELS = {
     lock: 'auth:lock',
     reauth: 'auth:reauth',
     reauthStatus: 'auth:reauthStatus',
+    changeMasterPassword: 'auth:changeMasterPassword',
     recoveryStatus: 'auth:recoveryStatus',
     recoveryGenerate: 'auth:recoveryGenerate',
     recoveryUse: 'auth:recoveryUse',

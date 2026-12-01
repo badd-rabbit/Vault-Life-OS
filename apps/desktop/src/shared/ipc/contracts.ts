@@ -41,6 +41,11 @@ export const authUnlockRequestSchema = z.object({
 export const authReauthRequestSchema = z.object({
   masterPassword: z.string().min(1)
 })
+export const authChangeMasterPasswordRequestSchema = z.object({
+  currentPassword: z.string().min(1),
+  newMasterPassword: z.string().min(8)
+})
+export type AuthChangeMasterPasswordRequest = z.infer<typeof authChangeMasterPasswordRequestSchema>
 export const authReauthStatusResponseSchema = z.object({
   recent: z.boolean(),
   windowMs: z.number().int().positive()

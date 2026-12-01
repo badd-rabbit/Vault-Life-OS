@@ -3,6 +3,7 @@ import { IPC_CHANNELS } from '@shared/ipc/channels'
 import {
   appVersionResponseSchema,
   authBiometricStatusResponseSchema,
+  authChangeMasterPasswordRequestSchema,
   authOkResponseSchema,
   authReauthRequestSchema,
   authReauthStatusResponseSchema,
@@ -136,6 +137,11 @@ const vaultApi = {
     reauth: async (request: unknown): Promise<{ ok: boolean }> => {
       const req = authReauthRequestSchema.parse(request)
       const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.reauth, req)
+      return authOkResponseSchema.parse(result)
+    },
+    changeMasterPassword: async (request: unknown): Promise<{ ok: boolean }> => {
+      const req = authChangeMasterPasswordRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.changeMasterPassword, req)
       return authOkResponseSchema.parse(result)
     },
     reauthStatus: async (): Promise<AuthReauthStatusResponse> => {
