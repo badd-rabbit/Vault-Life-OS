@@ -6,6 +6,9 @@ import {
   authOkResponseSchema,
   authReauthRequestSchema,
   authReauthStatusResponseSchema,
+  authRecoveryGenerateResponseSchema,
+  authRecoveryStatusResponseSchema,
+  authRecoveryUseRequestSchema,
   authSetupRequestSchema,
   authStatusResponseSchema,
   authUnlockRequestSchema,
@@ -85,6 +88,8 @@ import {
   type AppVersionResponse,
   type AuthBiometricStatusResponse,
   type AuthReauthStatusResponse,
+  type AuthRecoveryGenerateResponse,
+  type AuthRecoveryStatusResponse,
   type AuthStatusResponse,
   type BackupExportResponse,
   type FolderListResponse,
@@ -136,6 +141,19 @@ const vaultApi = {
     reauthStatus: async (): Promise<AuthReauthStatusResponse> => {
       const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.reauthStatus, emptyRequestSchema.parse(undefined))
       return authReauthStatusResponseSchema.parse(result)
+    },
+    recoveryStatus: async (): Promise<AuthRecoveryStatusResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.recoveryStatus, emptyRequestSchema.parse(undefined))
+      return authRecoveryStatusResponseSchema.parse(result)
+    },
+    recoveryGenerate: async (): Promise<AuthRecoveryGenerateResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.recoveryGenerate, emptyRequestSchema.parse(undefined))
+      return authRecoveryGenerateResponseSchema.parse(result)
+    },
+    recoveryUse: async (request: unknown): Promise<{ ok: boolean }> => {
+      const req = authRecoveryUseRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.recoveryUse, req)
+      return authOkResponseSchema.parse(result)
     },
     biometricStatus: async (): Promise<AuthBiometricStatusResponse> => {
       const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.biometricStatus, emptyRequestSchema.parse(undefined))

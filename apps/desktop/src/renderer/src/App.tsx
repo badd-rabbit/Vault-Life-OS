@@ -3,8 +3,12 @@ import { ShieldCheck, Unlock } from 'lucide-react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './app/AppShell'
 import { AppearanceControls } from './components/theme/AppearanceControls'
+import { AutoLockControls } from './components/settings/AutoLockControls'
+import { RecoveryControls } from './components/settings/RecoveryControls'
 import { ipcClient } from './lib/ipc-client'
 import { syncAppearanceSettingsOnUnlock } from './lib/settings-sync'
+import { useAutoLock } from './lib/use-auto-lock'
+import { AUTO_LOCK_MINUTES, type AutoLockMinutes } from '@shared/domain/settings-registry'
 
 const LockerScreen = lazy(() => import('./features/locker/LockerScreen').then((m) => ({ default: m.LockerScreen })))
 const NotesScreen = lazy(() => import('./features/notes/NotesScreen').then((m) => ({ default: m.NotesScreen })))
@@ -36,6 +40,13 @@ export default function App(): JSX.Element {
     platform: string
     reason?: string
   } | null>(null)
+  const [autoLockMinutes, setAutoLockMinutes] = useState<AutoLockMinutes>(15)
+  const [recoveryConfigured, setRecoveryConfigured] = useState(false)
+  const [showRecovery, setShowRecovery] = useState(false)
+  const [recoveryCode, setRecoveryCode] = useState('')
+  const [newMasterPassword, setNewMasterPassword] = useState('')
+  const [confirmNewMasterPassword, setConfirmNewMasterPassword] = useState('')
+  const [recoveryBusy, setRecoveryBusy] = useState(false)
 
   async function refreshBiometric() {
     try {
@@ -56,8 +67,31 @@ export default function App(): JSX.Element {
   }, [])
 
   useEffect(() => {
+    if (!status?.initialized || status?.unlocked) {
+      setRecoveryConfigured(false)
+      return
+    }
+    let cancelled = false
+    void ipcClient.auth
+      .recoveryStatus()
+      .then((res) => {
+        if (!cancelled) setRecoveryConfigured(res.configured)
+      })
+      .catch(() => {
+        if (!cancelled) setRecoveryConfigured(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [status?.initialized, status?.unlocked])
+
+  useEffect(() => {
     if (status && !status.unlocked) {
       setPassword('')
+      setRecoveryCode('')
+      setNewMasterPassword('')
+      setConfirmNewMasterPassword('')
+      setShowRecovery(false)
     }
   }, [status?.unlocked, status?.initialized])
 
@@ -66,6 +100,38 @@ export default function App(): JSX.Element {
       void syncAppearanceSettingsOnUnlock()
     }
   }, [status?.unlocked])
+
+  useEffect(() => {
+    if (!status?.unlocked) return
+    let cancelled = false
+    void ipcClient.settings
+      .get('security.autoLockMinutes')
+      .then((res) => {
+        if (cancelled) return
+        const value = res.value
+        if (typeof value === 'number' && (AUTO_LOCK_MINUTES as readonly number[]).includes(value)) {
+          setAutoLockMinutes(value as AutoLockMinutes)
+        }
+      })
+      .catch(() => {
+        // Keep default/fallback; setting is non-critical for unlock flow.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [status?.unlocked])
+
+  useEffect(() => {
+    const onChanged = (event: Event): void => {
+      const detail = (event as CustomEvent<{ value?: unknown }>).detail
+      const value = detail?.value
+      if (typeof value === 'number' && (AUTO_LOCK_MINUTES as readonly number[]).includes(value)) {
+        setAutoLockMinutes(value as AutoLockMinutes)
+      }
+    }
+    window.addEventListener('vlos:auto-lock-setting-changed', onChanged)
+    return () => window.removeEventListener('vlos:auto-lock-setting-changed', onChanged)
+  }, [])
 
   const authTitle = useMemo(() => {
     if (!status) return 'Loading...'
@@ -96,6 +162,35 @@ export default function App(): JSX.Element {
     }
   }
 
+  async function handleRecoveryUse() {
+    setError(null)
+    if (!recoveryCode.trim()) {
+      setError('Recovery code is required')
+      return
+    }
+    if (newMasterPassword.length < 8) {
+      setError('New master password must be at least 8 characters')
+      return
+    }
+    if (newMasterPassword !== confirmNewMasterPassword) {
+      setError('New master passwords do not match')
+      return
+    }
+    setRecoveryBusy(true)
+    try {
+      await ipcClient.auth.recoveryUse(recoveryCode, newMasterPassword)
+      setRecoveryCode('')
+      setNewMasterPassword('')
+      setConfirmNewMasterPassword('')
+      setShowRecovery(false)
+      await refreshStatus()
+    } catch (e) {
+      setError(cleanErrorMessage(e))
+    } finally {
+      setRecoveryBusy(false)
+    }
+  }
+
   async function handleLock() {
     setError(null)
     try {
@@ -108,6 +203,14 @@ export default function App(): JSX.Element {
   }
 
   const canUseVault = status?.initialized && status?.unlocked
+
+  useAutoLock({
+    enabled: Boolean(canUseVault),
+    timeoutMinutes: autoLockMinutes,
+    onTimeout: () => {
+      void handleLock()
+    }
+  })
 
   if (!canUseVault) {
     return (
@@ -159,6 +262,81 @@ export default function App(): JSX.Element {
               {status?.initialized && biometric && !biometric.supported && biometric.reason && (
                 <p className="text-xs text-text-muted">{biometric.reason}</p>
               )}
+
+              {status?.initialized && recoveryConfigured && (
+                <div className="pt-2 border-t border-border-subtle">
+                  {!showRecovery ? (
+                    <button
+                      type="button"
+                      className="text-sm text-accent-primary hover:underline"
+                      onClick={() => {
+                        setShowRecovery(true)
+                        setError(null)
+                      }}
+                    >
+                      Forgot master password? Use recovery code
+                    </button>
+                  ) : (
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium text-text-primary">Recover vault access</p>
+                      <p className="text-xs text-text-muted">
+                        Enter your recovery code and set a new master password. This will invalidate the used recovery code.
+                      </p>
+                      <input
+                        type="text"
+                        className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 font-mono text-sm"
+                        placeholder="Recovery code"
+                        value={recoveryCode}
+                        onChange={(e) => setRecoveryCode(e.target.value)}
+                        autoComplete="off"
+                      />
+                      <input
+                        type="password"
+                        className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
+                        placeholder="New master password"
+                        value={newMasterPassword}
+                        onChange={(e) => setNewMasterPassword(e.target.value)}
+                        autoComplete="new-password"
+                      />
+                      <input
+                        type="password"
+                        className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
+                        placeholder="Confirm new master password"
+                        value={confirmNewMasterPassword}
+                        onChange={(e) => setConfirmNewMasterPassword(e.target.value)}
+                        autoComplete="new-password"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void handleRecoveryUse()
+                        }}
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm disabled:opacity-50"
+                          onClick={() => void handleRecoveryUse()}
+                          disabled={recoveryBusy}
+                        >
+                          {recoveryBusy ? 'Recovering...' : 'Recover and unlock'}
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-lg border border-border-subtle px-4 py-2 text-sm"
+                          onClick={() => {
+                            setShowRecovery(false)
+                            setRecoveryCode('')
+                            setNewMasterPassword('')
+                            setConfirmNewMasterPassword('')
+                            setError(null)
+                          }}
+                          disabled={recoveryBusy}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </section>
         </div>
@@ -186,7 +364,17 @@ export default function App(): JSX.Element {
             path="/settings"
             element={
               <PlaceholderScreen title="Settings" description="Manage account, appearance, security, data, and about information.">
-                <AppearanceControls />
+                <div className="space-y-8">
+                  <section className="space-y-3">
+                    <h2 className="text-sm font-semibold text-text-primary">Appearance</h2>
+                    <AppearanceControls />
+                  </section>
+                  <section className="space-y-3">
+                    <h2 className="text-sm font-semibold text-text-primary">Security</h2>
+                    <AutoLockControls />
+                    <RecoveryControls />
+                  </section>
+                </div>
               </PlaceholderScreen>
             }
           />

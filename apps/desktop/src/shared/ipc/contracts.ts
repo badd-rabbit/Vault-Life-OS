@@ -56,6 +56,24 @@ export const authBiometricStatusResponseSchema = z.object({
 })
 export type AuthBiometricStatusResponse = z.infer<typeof authBiometricStatusResponseSchema>
 
+export const authRecoveryStatusResponseSchema = z.object({
+  configured: z.boolean(),
+  createdAt: z.string().nullable(),
+  updatedAt: z.string().nullable()
+})
+export type AuthRecoveryStatusResponse = z.infer<typeof authRecoveryStatusResponseSchema>
+
+export const authRecoveryGenerateResponseSchema = z.object({
+  recoveryCode: z.string().min(1)
+})
+export type AuthRecoveryGenerateResponse = z.infer<typeof authRecoveryGenerateResponseSchema>
+
+export const authRecoveryUseRequestSchema = z.object({
+  recoveryCode: z.string().min(1),
+  newMasterPassword: z.string().min(8)
+})
+export type AuthRecoveryUseRequest = z.infer<typeof authRecoveryUseRequestSchema>
+
 export const vaultItemTypeSchema = z.enum(VAULT_ITEM_TYPES)
 
 const vaultTagSchema = z.string().trim().min(1).max(32)

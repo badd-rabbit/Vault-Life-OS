@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { CryptoService, type KdfParams, type WrappedKey } from '../crypto/crypto-service'
 import { DbService } from '../db/db-service'
+import { generateRecoveryCode, isValidRecoveryCodeFormat, normalizeRecoveryCode } from './recovery-code'
 import type { VaultService } from '../vault/vault-service'
 import type { ActivityService } from '../activity/activity-service'
 import type { BiometricsService } from '../biometrics/biometrics-service'
@@ -13,12 +14,33 @@ import type { TaskService } from '../task/task-service'
 import type { IncomeService } from '../income/income-service'
 import type { CalendarService } from '../calendar/calendar-service'
 
+export interface RecoveryMeta {
+  wrappedVek: WrappedKey
+  kdf: KdfParams
+  createdAt: string
+  updatedAt: string
+}
+
+export interface RecoveryRateLimitMeta {
+  failedAttempts: number
+  windowStartedAt: string
+  cooldownUntil: string | null
+}
+
 export interface AuthMeta {
   version: 1
   kdf: KdfParams
   wrappedVek: WrappedKey
+  recovery?: RecoveryMeta
+  recoveryRateLimit?: RecoveryRateLimitMeta
   createdAt: string
   updatedAt: string
+}
+
+export interface RecoveryStatus {
+  configured: boolean
+  createdAt: string | null
+  updatedAt: string | null
 }
 
 export interface AuthServiceOptions {
@@ -36,6 +58,8 @@ export interface AuthServiceOptions {
   task?: TaskService
   income?: IncomeService
   calendar?: CalendarService
+  /** Test-only override for generated KDF params (setup/recovery/master change). */
+  kdfParamOverrides?: Partial<{ m: number; t: number; p: number; dkLen: number }>
 }
 
 export interface SetupInput {
@@ -58,6 +82,7 @@ export class AuthService {
   private readonly calendar?: CalendarService
   private readonly dbPath: string
   private readonly metaPath: string
+  private readonly kdfParamOverrides?: Partial<{ m: number; t: number; p: number; dkLen: number }>
   private vek: Buffer | null = null
   private unlockedAt: string | null = null
   private lastReauthAt: string | null = null
@@ -78,6 +103,7 @@ export class AuthService {
     this.calendar = options.calendar
     this.dbPath = options.dbPath
     this.metaPath = options.metaPath
+    this.kdfParamOverrides = options.kdfParamOverrides
     this.reauthWindowMs = options.reauthWindowMs ?? 5 * 60 * 1000
   }
 
@@ -95,7 +121,7 @@ export class AuthService {
       throw new Error('Master password must be at least 8 characters')
     }
 
-    const kdf = this.crypto.generateKdfParams(input.kdfOverrides)
+    const kdf = this.crypto.generateKdfParams({ ...this.kdfParamOverrides, ...input.kdfOverrides })
     const kek = this.crypto.deriveKek(input.masterPassword, kdf)
     const vek = this.crypto.generateVek()
     const wrappedVek = this.crypto.wrapKey(vek, kek)
@@ -299,6 +325,193 @@ export class AuthService {
   getDb(): DbService {
     if (!this.isUnlocked()) throw new Error('Vault is locked')
     return this.db
+  }
+
+  getRecoveryStatus(): RecoveryStatus {
+    if (!this.isInitialized()) {
+      return { configured: false, createdAt: null, updatedAt: null }
+    }
+    const meta = this.readMeta()
+    return {
+      configured: Boolean(meta.recovery),
+      createdAt: meta.recovery?.createdAt ?? null,
+      updatedAt: meta.recovery?.updatedAt ?? null
+    }
+  }
+
+  generateRecoveryCode(): { recoveryCode: string } {
+    if (!this.isUnlocked() || !this.vek) throw new Error('Vault is locked')
+    this.requireRecentReauth()
+
+    const recoveryCode = generateRecoveryCode()
+    const normalized = normalizeRecoveryCode(recoveryCode)
+    const kdf = this.crypto.generateKdfParams(this.kdfParamOverrides)
+    const recoveryKek = this.crypto.deriveKek(normalized, kdf)
+    const wrappedVek = this.crypto.wrapKey(this.vek, recoveryKek)
+
+    const now = new Date().toISOString()
+    const meta = this.readMeta()
+    const hadRecovery = Boolean(meta.recovery)
+    meta.recovery = {
+      wrappedVek,
+      kdf,
+      createdAt: meta.recovery?.createdAt ?? now,
+      updatedAt: now
+    }
+    meta.updatedAt = now
+    this.writeMeta(meta)
+
+    void this.activity?.append({
+      eventType: 'recovery',
+      result: 'success',
+      metadata: { action: hadRecovery ? 'regenerate' : 'generate' }
+    })
+
+    return { recoveryCode }
+  }
+
+  useRecoveryCode(recoveryCode: string, newMasterPassword: string): void {
+    if (!this.isInitialized()) throw new Error('Vault not initialized')
+    if (this.isUnlocked()) throw new Error('Vault is already unlocked')
+
+    if (!newMasterPassword || newMasterPassword.length < 8) {
+      void this.activity?.append({ eventType: 'recovery', result: 'failure', metadata: { action: 'use', reason: 'invalid_new_password' } })
+      throw new Error('Master password must be at least 8 characters')
+    }
+
+    const normalized = normalizeRecoveryCode(recoveryCode)
+    if (!isValidRecoveryCodeFormat(normalized)) {
+      this.recordRecoveryFailure('invalid_format')
+      throw new Error('Recovery failed')
+    }
+
+    const meta = this.readMeta()
+    if (!meta.recovery) {
+      this.recordRecoveryFailure('not_configured')
+      throw new Error('Recovery failed')
+    }
+
+    this.assertRecoveryNotRateLimited(meta)
+
+    const recoveryKek = this.crypto.deriveKek(normalized, meta.recovery.kdf)
+    let vek: Buffer
+    try {
+      vek = this.crypto.unwrapKey(meta.recovery.wrappedVek, recoveryKek)
+    } catch {
+      this.recordRecoveryFailure('invalid_code')
+      throw new Error('Recovery failed')
+    }
+
+    try {
+      const now = new Date().toISOString()
+      const nextKdf = this.crypto.generateKdfParams(this.kdfParamOverrides)
+      const nextKek = this.crypto.deriveKek(newMasterPassword, nextKdf)
+      const nextWrappedVek = this.crypto.wrapKey(vek, nextKek)
+
+      const nextMeta: AuthMeta = {
+        ...meta,
+        kdf: nextKdf,
+        wrappedVek: nextWrappedVek,
+        updatedAt: now
+      }
+      delete nextMeta.recovery
+      delete nextMeta.recoveryRateLimit
+
+      // Write next meta to temp first; only persist after DB opens successfully.
+      fs.mkdirSync(path.dirname(this.metaPath), { recursive: true })
+      const tmpPath = `${this.metaPath}.tmp`
+      fs.writeFileSync(tmpPath, JSON.stringify(nextMeta), { encoding: 'utf8', mode: 0o600 })
+
+      let db
+      try {
+        db = this.db.open({ path: this.dbPath, key: vek.toString('base64') })
+      } catch (e) {
+        try { fs.rmSync(tmpPath, { force: true }) } catch { /* ignore */ }
+        throw e
+      }
+
+      try {
+        fs.renameSync(tmpPath, this.metaPath)
+      } catch (e) {
+        try { this.db.close() } catch { /* ignore */ }
+        try { fs.rmSync(tmpPath, { force: true }) } catch { /* ignore */ }
+        throw e
+      }
+
+      // Q5=A: clear/disable biometric enrollment on successful recovery use.
+      try {
+        if (this.biometrics?.isEnrolled()) this.biometrics.disable()
+      } catch {
+        // Best-effort; recovery already succeeded and vault is unlocked.
+      }
+
+      this.vek = vek
+      this.unlockedAt = now
+      this.lastReauthAt = now
+      this.vault?.bind(db, this.vek)
+      this.activity?.bind(db)
+      this.profile?.bind(db, this.vek)
+      this.settings?.bind(db)
+      this.folder?.bind(db, this.vek)
+      this.search?.bind(db, this.vek)
+      this.task?.bind(db, this.vek)
+      this.income?.bind(db, this.vek)
+      this.calendar?.bind(db, this.vek)
+
+      void this.activity?.append({
+        eventType: 'recovery',
+        result: 'success',
+        metadata: { action: 'use' }
+      })
+    } catch (err) {
+      vek.fill(0)
+      throw err
+    }
+  }
+
+  private assertRecoveryNotRateLimited(meta: AuthMeta): void {
+    const rl = meta.recoveryRateLimit
+    if (!rl?.cooldownUntil) return
+    const until = Date.parse(rl.cooldownUntil)
+    if (Number.isFinite(until) && Date.now() < until) {
+      void this.activity?.append({ eventType: 'recovery', result: 'failure', metadata: { action: 'use', reason: 'rate_limited' } })
+      throw new Error('Recovery temporarily unavailable. Try again later.')
+    }
+    if (Number.isFinite(until) && Date.now() >= until) {
+      delete meta.recoveryRateLimit
+      this.writeMeta(meta)
+    }
+  }
+
+  private recordRecoveryFailure(reason: string): void {
+    try {
+      const meta = this.readMeta()
+      const now = Date.now()
+      const maxAttempts = 5
+      const cooldownMs = 15 * 60 * 1000
+      const windowMs = 15 * 60 * 1000
+
+      const prev = meta.recoveryRateLimit
+      const prevWindowStart = prev?.windowStartedAt ? Date.parse(prev.windowStartedAt) : NaN
+      const inWindow = Number.isFinite(prevWindowStart) && now - prevWindowStart <= windowMs
+      const failedAttempts = (inWindow ? (prev?.failedAttempts ?? 0) : 0) + 1
+      const windowStartedAt = inWindow && prev?.windowStartedAt ? prev.windowStartedAt : new Date(now).toISOString()
+      const cooldownUntil = failedAttempts >= maxAttempts ? new Date(now + cooldownMs).toISOString() : (prev?.cooldownUntil ?? null)
+
+      meta.recoveryRateLimit = { failedAttempts, windowStartedAt, cooldownUntil }
+      this.writeMeta(meta)
+    } catch {
+      // Best-effort rate-limit persistence; do not leak details.
+    }
+    void this.activity?.append({ eventType: 'recovery', result: 'failure', metadata: { action: 'use', reason } })
+  }
+
+  private writeMeta(meta: AuthMeta): void {
+    fs.mkdirSync(path.dirname(this.metaPath), { recursive: true })
+    const tmpPath = `${this.metaPath}.tmp`
+    const payload = JSON.stringify(meta)
+    fs.writeFileSync(tmpPath, payload, { encoding: 'utf8', mode: 0o600 })
+    fs.renameSync(tmpPath, this.metaPath)
   }
 
   private readMeta(): AuthMeta {

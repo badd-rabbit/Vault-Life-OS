@@ -5,6 +5,9 @@ import {
   authOkResponseSchema,
   authReauthRequestSchema,
   authReauthStatusResponseSchema,
+  authRecoveryGenerateResponseSchema,
+  authRecoveryStatusResponseSchema,
+  authRecoveryUseRequestSchema,
   authSetupRequestSchema,
   authStatusResponseSchema,
   authUnlockRequestSchema,
@@ -38,6 +41,18 @@ export function registerAuthHandlers(ipcMain: IpcMain, auth: AuthService): void 
     recent: auth.hasRecentReauth(),
     windowMs: auth.getReauthWindowMs()
   }))
+  handleValidated(ipcMain, IPC_CHANNELS.auth.recoveryStatus, emptyRequestSchema, authRecoveryStatusResponseSchema, async () => auth.getRecoveryStatus())
+  handleValidated(
+    ipcMain,
+    IPC_CHANNELS.auth.recoveryGenerate,
+    emptyRequestSchema,
+    authRecoveryGenerateResponseSchema,
+    async () => auth.generateRecoveryCode()
+  )
+  handleValidated(ipcMain, IPC_CHANNELS.auth.recoveryUse, authRecoveryUseRequestSchema, authOkResponseSchema, async (req) => {
+    auth.useRecoveryCode(req.recoveryCode, req.newMasterPassword)
+    return { ok: true }
+  })
   handleValidated(ipcMain, IPC_CHANNELS.auth.biometricStatus, emptyRequestSchema, authBiometricStatusResponseSchema, async () => auth.getBiometricStatus())
   handleValidated(ipcMain, IPC_CHANNELS.auth.biometricEnroll, emptyRequestSchema, authOkResponseSchema, async () => {
     auth.enrollBiometric()
