@@ -2,26 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { AUDIT_EVENT_TYPES, type AuditEventType } from '@shared/domain/audit'
 import type { ActivityListResponse, AuditEventDto } from '@shared/ipc/contracts'
 import { ipcClient } from '../../lib/ipc-client'
+import { getActivityEventTypeLabel, getActivityLabel } from './activity-labels'
 
 const PAGE_SIZE = 25
-
-const EVENT_LABELS: Record<AuditEventType, string> = {
-  unlock: 'Unlock',
-  lock: 'Lock',
-  reauth: 'Re-authentication',
-  reveal: 'Reveal field',
-  copy: 'Copy field',
-  create: 'Create',
-  update: 'Update',
-  delete: 'Delete',
-  export: 'Export',
-  recovery: 'Recovery',
-  settings: 'Settings',
-  favorite: 'Favorite',
-  move: 'Move',
-  clear: 'Clear',
-  import: 'Import'
-}
 
 function formatTimestamp(iso: string): string {
   const d = new Date(iso)
@@ -138,7 +121,7 @@ export function ActivityLogScreen(): JSX.Element {
             <option value="">All event types</option>
             {AUDIT_EVENT_TYPES.map((t) => (
               <option key={t} value={t}>
-                {EVENT_LABELS[t]}
+                {getActivityEventTypeLabel(t)}
               </option>
             ))}
           </select>
@@ -187,10 +170,15 @@ export function ActivityLogScreen(): JSX.Element {
               </tr>
             </thead>
             <tbody>
-              {items.map((event) => (
+              {items.map((event) => {
+                const label = getActivityLabel(event)
+                return (
                 <tr key={event.id} className="border-t border-border-subtle align-top">
                   <td className="px-3 py-2 text-text-secondary whitespace-nowrap">{formatTimestamp(event.createdAt)}</td>
-                  <td className="px-3 py-2 text-text-primary">{EVENT_LABELS[event.eventType] ?? event.eventType}</td>
+                  <td className="px-3 py-2 text-text-primary">
+                    <div>{label.primary}</div>
+                    {label.secondary && <div className="text-xs text-text-muted mt-0.5">{label.secondary}</div>}
+                  </td>
                   <td className="px-3 py-2">
                     <span
                       className={event.result === 'success' ? 'text-status-success' : 'text-status-danger'}
@@ -215,7 +203,8 @@ export function ActivityLogScreen(): JSX.Element {
                     </div>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>
