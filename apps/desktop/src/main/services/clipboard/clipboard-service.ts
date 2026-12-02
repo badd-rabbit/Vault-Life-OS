@@ -16,16 +16,37 @@ function getDefaultClipboard(): ClipboardAdapter {
   }
 }
 
+const DEFAULT_CLIPBOARD_CLEAR_MS = 30_000
+const MIN_CLIPBOARD_CLEAR_MS = 1_000
+const MAX_CLIPBOARD_CLEAR_MS = 120_000
+
+function normalizeClipboardTimeoutMs(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_CLIPBOARD_CLEAR_MS
+  const ms = Math.round(value)
+  if (ms < MIN_CLIPBOARD_CLEAR_MS || ms > MAX_CLIPBOARD_CLEAR_MS) return DEFAULT_CLIPBOARD_CLEAR_MS
+  return ms
+}
+
 export class ClipboardService {
   private clearTimer: NodeJS.Timeout | null = null
   private lastValue: string | null = null
   private readonly clipboard: ClipboardAdapter
+  private defaultTimeoutMs = DEFAULT_CLIPBOARD_CLEAR_MS
 
   constructor(adapter?: ClipboardAdapter) {
     this.clipboard = adapter ?? getDefaultClipboard()
   }
 
-  copyWithAutoClear(value: string, timeoutMs = 30_000): void {
+  setDefaultTimeoutMs(timeoutMs: number): void {
+    this.defaultTimeoutMs = normalizeClipboardTimeoutMs(timeoutMs)
+  }
+
+  getDefaultTimeoutMs(): number {
+    return this.defaultTimeoutMs
+  }
+
+  copyWithAutoClear(value: string, timeoutMs = this.defaultTimeoutMs): void {
+    const effectiveTimeoutMs = normalizeClipboardTimeoutMs(timeoutMs)
     this.clipboard.writeText(value)
     this.lastValue = value
     if (this.clearTimer) clearTimeout(this.clearTimer)
@@ -38,7 +59,7 @@ export class ClipboardService {
         this.lastValue = null
         this.clearTimer = null
       }
-    }, timeoutMs)
+    }, effectiveTimeoutMs)
   }
 
   dispose(): void {

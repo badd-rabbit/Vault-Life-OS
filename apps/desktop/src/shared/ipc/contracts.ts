@@ -107,7 +107,7 @@ export const vaultItemSummarySchema = z.object({
 
 export const vaultItemDetailSchema = vaultItemSummarySchema.extend({
   payloadVersion: z.number().int(),
-  safeMetadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+  safeMetadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
 })
 
 export type VaultItemSummaryDto = z.infer<typeof vaultItemSummarySchema>
@@ -146,7 +146,7 @@ export const vaultUpdateRequestSchema = z.object({
   tags: vaultTagsSchema.optional(),
   folderId: vaultFolderIdSchema.optional(),
   isFavorite: z.boolean().optional(),
-  sensitivePayload: z.record(z.unknown()).optional()
+  sensitivePayload: z.record(z.string(), z.unknown()).optional()
 })
 export const vaultUpdateResponseSchema = vaultItemDetailSchema
 
@@ -155,7 +155,7 @@ export const vaultGetForEditResponseSchema = z.object({
   id: z.string(),
   type: vaultItemTypeSchema,
   title: z.string(),
-  sensitivePayload: z.record(z.unknown())
+  sensitivePayload: z.record(z.string(), z.unknown())
 })
 export type VaultGetForEditResponse = z.infer<typeof vaultGetForEditResponseSchema>
 
@@ -430,7 +430,7 @@ export const calendarProjectionItemSchema = z.object({
   status: taskStatusSchema.optional(),
   priority: taskPrioritySchema.nullable().optional(),
   isFavorite: z.boolean(),
-  safeMetadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional()
+  safeMetadata: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional()
 })
 export type CalendarProjectionItemDto = z.infer<typeof calendarProjectionItemSchema>
 
@@ -566,7 +566,7 @@ export type SettingsListResponse = z.infer<typeof settingsListResponseSchema>
 
 export const auditEventTypeSchema = z.enum(AUDIT_EVENT_TYPES)
 export const auditEventResultSchema = z.enum(['success', 'failure'])
-export const auditEventMetadataSchema = z.record(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+export const auditEventMetadataSchema = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()]))
 
 export const auditEventDtoSchema = z.object({
   id: z.string().min(1),

@@ -3,7 +3,9 @@ import { ShieldCheck, Unlock } from 'lucide-react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './app/AppShell'
 import { AppearanceControls } from './components/theme/AppearanceControls'
+import { AboutControls } from './components/settings/AboutControls'
 import { AutoLockControls } from './components/settings/AutoLockControls'
+import { ClipboardSafetyControls } from './components/settings/ClipboardSafetyControls'
 import { RecoveryControls } from './components/settings/RecoveryControls'
 import { MasterPasswordControls } from './components/settings/MasterPasswordControls'
 import { BackupExportControls } from './components/settings/BackupExportControls'
@@ -432,12 +434,17 @@ export default function App(): JSX.Element {
                     <AutoLockControls />
                     <RecoveryControls />
                     <MasterPasswordControls />
+                    <ClipboardSafetyControls />
                   </section>
                   <section className="space-y-3">
                     <h2 className="text-sm font-semibold text-text-primary">Data</h2>
                     <BackupExportControls />
                     <CsvDataControls />
                     <ResetVaultControls />
+                  </section>
+                  <section className="space-y-3">
+                    <h2 className="text-sm font-semibold text-text-primary">About</h2>
+                    <AboutControls />
                   </section>
                 </div>
               </PlaceholderScreen>

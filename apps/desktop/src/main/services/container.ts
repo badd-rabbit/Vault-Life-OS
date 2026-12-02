@@ -56,6 +56,11 @@ export function createAppServices(
   const income = new IncomeService(crypto, activity)
   const calendar = new CalendarService(crypto)
   const clipboard = new ClipboardService()
+  settings.setOnSettingSet((key, value) => {
+    if (key === 'security.clipboardClearSeconds' && typeof value === 'number') {
+      clipboard.setDefaultTimeoutMs(value * 1000)
+    }
+  })
   const exportSvc = new ExportService({ crypto, vault, activity, appVersion })
   const generator = new PasswordGeneratorService()
   const csv = new CsvImportExportService({ vault, activity })

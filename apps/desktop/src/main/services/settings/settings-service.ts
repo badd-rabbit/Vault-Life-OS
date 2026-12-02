@@ -20,9 +20,19 @@ export interface AppSettingValueRecord<K extends AppSettingKey = AppSettingKey> 
 
 export class SettingsService {
   private repo: SqliteSettingsRepository | null = null
+  private onSettingSet?: (key: AppSettingKey, value: unknown) => void
+
+  setOnSettingSet(cb: ((key: AppSettingKey, value: unknown) => void) | undefined): void {
+    this.onSettingSet = cb
+  }
 
   bind(db: AppDatabase): void {
     this.repo = new SqliteSettingsRepository(db)
+    void this.get('security.clipboardClearSeconds')
+      .then((value) => this.onSettingSet?.('security.clipboardClearSeconds', value))
+      .catch(() => {
+        // Best-effort sync; callers keep safe defaults.
+      })
   }
 
   unbind(): void {
@@ -57,6 +67,7 @@ export class SettingsService {
     const parsed = parseAppSettingValue(key, value)
     this.assertValueSize(parsed)
     await this.getRepo().set(key, parsed)
+    this.onSettingSet?.(key, parsed)
     return parsed
   }
 
