@@ -123,4 +123,41 @@ describe('AuthService.changeMasterPassword (P7-T7 / D-030)', () => {
 
     auth.lock()
   })
+
+  it('audits reauth-required failure as metadata-only settings action (P7-T11)', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-27T00:00:00Z'))
+    const { dbPath, metaPath } = makePaths()
+    const events: Array<Record<string, unknown>> = []
+    const activity = {
+      bind: vi.fn(),
+      unbind: vi.fn(),
+      append: vi.fn(async (evt: Record<string, unknown>) => {
+        events.push(evt)
+      })
+    }
+    const auth = new AuthService({
+      dbPath,
+      metaPath,
+      kdfParamOverrides: fastKdf,
+      reauthWindowMs: 60_000,
+      activity: activity as unknown as ConstructorParameters<typeof AuthService>[0]['activity']
+    })
+    auth.setup({ masterPassword: 'correct horse battery staple' })
+    vi.setSystemTime(new Date('2026-11-27T00:02:00Z'))
+
+    expect(() => auth.changeMasterPassword('correct horse battery staple', 'new-master-password-123')).toThrow(/REAUTH_REQUIRED/)
+
+    const failures = events.filter(
+      (e) =>
+        e.eventType === 'settings' &&
+        e.result === 'failure' &&
+        (e.metadata as Record<string, unknown> | undefined)?.action === 'master_password_change' &&
+        (e.metadata as Record<string, unknown> | undefined)?.reason === 'reauth_required'
+    )
+    expect(failures.length).toBe(1)
+    expect(JSON.stringify(failures)).not.toContain('correct horse battery staple')
+    expect(JSON.stringify(failures)).not.toContain('new-master-password-123')
+    auth.lock()
+  })
 })

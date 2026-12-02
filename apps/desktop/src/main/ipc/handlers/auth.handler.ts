@@ -9,6 +9,7 @@ import {
   authRecoveryGenerateResponseSchema,
   authRecoveryStatusResponseSchema,
   authRecoveryUseRequestSchema,
+  authResetVaultRequestSchema,
   authSetupRequestSchema,
   authStatusResponseSchema,
   authUnlockRequestSchema,
@@ -62,6 +63,10 @@ export function registerAuthHandlers(ipcMain: IpcMain, auth: AuthService): void 
   )
   handleValidated(ipcMain, IPC_CHANNELS.auth.recoveryUse, authRecoveryUseRequestSchema, authOkResponseSchema, async (req) => {
     auth.useRecoveryCode(req.recoveryCode, req.newMasterPassword)
+    return { ok: true }
+  })
+  handleValidated(ipcMain, IPC_CHANNELS.auth.resetVault, authResetVaultRequestSchema, authOkResponseSchema, async (req) => {
+    await auth.resetVault(req.confirmation)
     return { ok: true }
   })
   handleValidated(ipcMain, IPC_CHANNELS.auth.biometricStatus, emptyRequestSchema, authBiometricStatusResponseSchema, async () => auth.getBiometricStatus())

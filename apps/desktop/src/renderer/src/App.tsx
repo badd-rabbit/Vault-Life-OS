@@ -7,6 +7,8 @@ import { AutoLockControls } from './components/settings/AutoLockControls'
 import { RecoveryControls } from './components/settings/RecoveryControls'
 import { MasterPasswordControls } from './components/settings/MasterPasswordControls'
 import { BackupExportControls } from './components/settings/BackupExportControls'
+import { CsvDataControls } from './components/settings/CsvDataControls'
+import { ResetVaultControls } from './components/settings/ResetVaultControls'
 import { ipcClient } from './lib/ipc-client'
 import { syncAppearanceSettingsOnUnlock } from './lib/settings-sync'
 import { useAutoLock } from './lib/use-auto-lock'
@@ -380,6 +382,8 @@ export default function App(): JSX.Element {
                   <section className="space-y-3">
                     <h2 className="text-sm font-semibold text-text-primary">Data</h2>
                     <BackupExportControls />
+                    <CsvDataControls />
+                    <ResetVaultControls />
                   </section>
                 </div>
               </PlaceholderScreen>

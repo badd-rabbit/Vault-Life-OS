@@ -170,4 +170,40 @@ describe('AuthService recovery (P7-T6 / D-030)', () => {
       /Recovery failed/
     )
   })
+
+  it('audits reauth-required generate/regenerate failure as metadata-only recovery action (P7-T11)', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-11-27T00:00:00Z'))
+    const { dbPath, metaPath } = makePaths()
+    const events: Array<Record<string, unknown>> = []
+    const activity = {
+      bind: vi.fn(),
+      unbind: vi.fn(),
+      append: vi.fn(async (evt: Record<string, unknown>) => {
+        events.push(evt)
+      })
+    }
+    const auth = new AuthService({
+      dbPath,
+      metaPath,
+      kdfParamOverrides: fastKdf,
+      reauthWindowMs: 60_000,
+      activity: activity as unknown as ConstructorParameters<typeof AuthService>[0]['activity']
+    })
+    auth.setup({ masterPassword: 'correct horse battery staple' })
+    vi.setSystemTime(new Date('2026-11-27T00:02:00Z'))
+
+    expect(() => auth.generateRecoveryCode()).toThrow(/REAUTH_REQUIRED/)
+
+    const failures = events.filter(
+      (e) =>
+        e.eventType === 'recovery' &&
+        e.result === 'failure' &&
+        (e.metadata as Record<string, unknown> | undefined)?.reason === 'reauth_required'
+    )
+    expect(failures.length).toBe(1)
+    expect((failures[0].metadata as Record<string, unknown>).action).toBe('generate')
+    expect(JSON.stringify(failures)).not.toContain('correct horse battery staple')
+    auth.lock()
+  })
 })

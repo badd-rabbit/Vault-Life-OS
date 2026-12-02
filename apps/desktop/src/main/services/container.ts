@@ -14,6 +14,7 @@ import { TaskService } from './task/task-service'
 import { IncomeService } from './income/income-service'
 import { CalendarService } from './calendar/calendar-service'
 import { PasswordGeneratorService } from './password-generator/password-generator.service'
+import { CsvImportExportService } from './csv/csv-import-export-service'
 
 export interface AppServices {
   crypto: CryptoService
@@ -32,6 +33,7 @@ export interface AppServices {
   income: IncomeService
   calendar: CalendarService
   generator: PasswordGeneratorService
+  csv: CsvImportExportService
 }
 
 export function createAppServices(
@@ -51,9 +53,10 @@ export function createAppServices(
   const task = new TaskService(crypto, activity)
   const income = new IncomeService(crypto, activity)
   const calendar = new CalendarService(crypto)
-  const auth = new AuthService({ dbPath: paths.dbPath, metaPath: paths.metaPath, crypto, db, vault, activity, biometrics, profile, settings, folder, search, task, income, calendar })
   const clipboard = new ClipboardService()
   const exportSvc = new ExportService({ crypto, vault, activity, appVersion })
   const generator = new PasswordGeneratorService()
-  return { crypto, db, auth, vault, activity, clipboard, biometrics, export: exportSvc, profile, settings, folder, search, task, income, calendar, generator }
+  const csv = new CsvImportExportService({ vault, activity })
+  const auth = new AuthService({ dbPath: paths.dbPath, metaPath: paths.metaPath, biometricKeyPath: paths.biometricKeyPath, profileDir: paths.profileDir, crypto, db, vault, activity, biometrics, profile, settings, folder, search, task, income, calendar, csv })
+  return { crypto, db, auth, vault, activity, clipboard, biometrics, export: exportSvc, profile, settings, folder, search, task, income, calendar, generator, csv }
 }

@@ -10,11 +10,18 @@ import {
   authRecoveryGenerateResponseSchema,
   authRecoveryStatusResponseSchema,
   authRecoveryUseRequestSchema,
+  authResetVaultRequestSchema,
   authSetupRequestSchema,
   authStatusResponseSchema,
   authUnlockRequestSchema,
   backupExportRequestSchema,
   backupExportResponseSchema,
+  csvExportPlaintextRequestSchema,
+  csvExportPlaintextResponseSchema,
+  csvImportCommitRequestSchema,
+  csvImportCommitResponseSchema,
+  csvImportPreviewResponseSchema,
+  csvTemplateResponseSchema,
   emptyRequestSchema,
   folderCreateRequestSchema,
   folderCreateResponseSchema,
@@ -93,6 +100,10 @@ import {
   type AuthRecoveryStatusResponse,
   type AuthStatusResponse,
   type BackupExportResponse,
+  type CsvExportPlaintextResponse,
+  type CsvImportCommitResponse,
+  type CsvImportPreviewResponse,
+  type CsvTemplateResponse,
   type FolderListResponse,
   type SettingsGetManyResponse,
   type SettingsGetResponse,
@@ -159,6 +170,11 @@ const vaultApi = {
     recoveryUse: async (request: unknown): Promise<{ ok: boolean }> => {
       const req = authRecoveryUseRequestSchema.parse(request)
       const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.recoveryUse, req)
+      return authOkResponseSchema.parse(result)
+    },
+    resetVault: async (request: unknown): Promise<{ ok: boolean }> => {
+      const req = authResetVaultRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.auth.resetVault, req)
       return authOkResponseSchema.parse(result)
     },
     biometricStatus: async (): Promise<AuthBiometricStatusResponse> => {
@@ -361,6 +377,26 @@ const vaultApi = {
       const req = backupExportRequestSchema.parse(request)
       const result = await ipcRenderer.invoke(IPC_CHANNELS.backup.export, req)
       return backupExportResponseSchema.parse(result)
+    }
+  },
+  csv: {
+    template: async (): Promise<CsvTemplateResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.csv.template, emptyRequestSchema.parse(undefined))
+      return csvTemplateResponseSchema.parse(result)
+    },
+    exportPlaintext: async (request: unknown): Promise<CsvExportPlaintextResponse> => {
+      const req = csvExportPlaintextRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.csv.exportPlaintext, req)
+      return csvExportPlaintextResponseSchema.parse(result)
+    },
+    importPreview: async (): Promise<CsvImportPreviewResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.csv.importPreview, emptyRequestSchema.parse(undefined))
+      return csvImportPreviewResponseSchema.parse(result)
+    },
+    importCommit: async (request: unknown): Promise<CsvImportCommitResponse> => {
+      const req = csvImportCommitRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.csv.importCommit, req)
+      return csvImportCommitResponseSchema.parse(result)
     }
   },
   settings: {

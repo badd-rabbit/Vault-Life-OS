@@ -13,6 +13,7 @@ export const IPC_CHANNELS = {
     recoveryStatus: 'auth:recoveryStatus',
     recoveryGenerate: 'auth:recoveryGenerate',
     recoveryUse: 'auth:recoveryUse',
+    resetVault: 'auth:resetVault',
     biometricStatus: 'auth:biometricStatus',
     biometricEnroll: 'auth:biometricEnroll',
     biometricDisable: 'auth:biometricDisable',
@@ -67,6 +68,12 @@ export const IPC_CHANNELS = {
   },
   backup: {
     export: 'backup:export'
+  },
+  csv: {
+    template: 'csv:template',
+    exportPlaintext: 'csv:exportPlaintext',
+    importPreview: 'csv:importPreview',
+    importCommit: 'csv:importCommit'
   },
   settings: {
     get: 'settings:get',

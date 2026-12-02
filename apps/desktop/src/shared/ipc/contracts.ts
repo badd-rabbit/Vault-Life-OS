@@ -79,6 +79,12 @@ export const authRecoveryUseRequestSchema = z.object({
 })
 export type AuthRecoveryUseRequest = z.infer<typeof authRecoveryUseRequestSchema>
 
+export const authResetVaultRequestSchema = z.object({
+  confirmation: z.literal('RESET VAULT'),
+  acknowledgeIrreversible: z.literal(true)
+})
+export type AuthResetVaultRequest = z.infer<typeof authResetVaultRequestSchema>
+
 export const vaultItemTypeSchema = z.enum(VAULT_ITEM_TYPES)
 
 const vaultTagSchema = z.string().trim().min(1).max(32)
@@ -473,6 +479,46 @@ export const backupExportResponseSchema = z.discriminatedUnion('ok', [
 
 export type BackupExportRequest = z.infer<typeof backupExportRequestSchema>
 export type BackupExportResponse = z.infer<typeof backupExportResponseSchema>
+
+export const csvTemplateResponseSchema = z.object({
+  csv: z.string().min(1)
+})
+export type CsvTemplateResponse = z.infer<typeof csvTemplateResponseSchema>
+
+export const csvExportPlaintextRequestSchema = z.object({
+  confirmedPlaintext: z.literal(true),
+  acknowledgeWarning: z.literal(true)
+})
+
+export const csvExportPlaintextResponseSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), basename: z.string().min(1), itemCount: z.number().int().nonnegative() }),
+  z.object({ ok: z.literal(false), cancelled: z.literal(true) })
+])
+export type CsvExportPlaintextRequest = z.infer<typeof csvExportPlaintextRequestSchema>
+export type CsvExportPlaintextResponse = z.infer<typeof csvExportPlaintextResponseSchema>
+
+export const csvImportPreviewResponseSchema = z.discriminatedUnion('ok', [
+  z.object({
+    ok: z.literal(true),
+    importId: z.string().min(1),
+    totalRows: z.number().int().nonnegative(),
+    validCount: z.number().int().nonnegative(),
+    invalidCount: z.number().int().nonnegative()
+  }),
+  z.object({ ok: z.literal(false), cancelled: z.literal(true) })
+])
+export type CsvImportPreviewResponse = z.infer<typeof csvImportPreviewResponseSchema>
+
+export const csvImportCommitRequestSchema = z.object({
+  importId: z.string().min(1)
+})
+export const csvImportCommitResponseSchema = z.object({
+  ok: z.literal(true),
+  importedCount: z.number().int().nonnegative(),
+  skippedInvalidCount: z.number().int().nonnegative()
+})
+export type CsvImportCommitRequest = z.infer<typeof csvImportCommitRequestSchema>
+export type CsvImportCommitResponse = z.infer<typeof csvImportCommitResponseSchema>
 
 export const appSettingKeySchema = z.enum(APP_SETTING_KEYS)
 export type AppSettingKeyDto = z.infer<typeof appSettingKeySchema>

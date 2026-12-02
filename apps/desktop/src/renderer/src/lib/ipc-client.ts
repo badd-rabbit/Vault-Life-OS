@@ -6,6 +6,10 @@ import type {
   AuthRecoveryStatusResponse,
   AuthStatusResponse,
   BackupExportResponse,
+  CsvExportPlaintextResponse,
+  CsvImportCommitResponse,
+  CsvImportPreviewResponse,
+  CsvTemplateResponse,
   FolderDto,
   FolderListResponse,
   SearchQueryResponse,
@@ -42,6 +46,8 @@ export const ipcClient = {
     recoveryGenerate: (): Promise<AuthRecoveryGenerateResponse> => window.vaultApi.auth.recoveryGenerate(),
     recoveryUse: (recoveryCode: string, newMasterPassword: string): Promise<{ ok: boolean }> =>
       window.vaultApi.auth.recoveryUse({ recoveryCode, newMasterPassword }),
+    resetVault: (confirmation: 'RESET VAULT', acknowledgeIrreversible: true): Promise<{ ok: boolean }> =>
+      window.vaultApi.auth.resetVault({ confirmation, acknowledgeIrreversible }),
     biometricStatus: (): Promise<AuthBiometricStatusResponse> => window.vaultApi.auth.biometricStatus(),
     biometricEnroll: (): Promise<{ ok: boolean }> => window.vaultApi.auth.biometricEnroll(),
     biometricDisable: (): Promise<{ ok: boolean }> => window.vaultApi.auth.biometricDisable(),
@@ -152,6 +158,14 @@ export const ipcClient = {
   backup: {
     export: (exportPassphrase: string, confirmPassphrase: string): Promise<BackupExportResponse> =>
       window.vaultApi.backup.export({ exportPassphrase, confirmPassphrase })
+  },
+  csv: {
+    template: (): Promise<CsvTemplateResponse> => window.vaultApi.csv.template(),
+    exportPlaintext: (confirmedPlaintext: true, acknowledgeWarning: true): Promise<CsvExportPlaintextResponse> =>
+      window.vaultApi.csv.exportPlaintext({ confirmedPlaintext, acknowledgeWarning }),
+    importPreview: (): Promise<CsvImportPreviewResponse> => window.vaultApi.csv.importPreview(),
+    importCommit: (importId: string): Promise<CsvImportCommitResponse> =>
+      window.vaultApi.csv.importCommit({ importId })
   },
   settings: {
     get: (key: string): Promise<SettingsGetResponse> => window.vaultApi.settings.get({ key }),

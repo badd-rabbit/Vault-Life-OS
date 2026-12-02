@@ -13,6 +13,7 @@ import type { SearchService } from '../search/search-service'
 import type { TaskService } from '../task/task-service'
 import type { IncomeService } from '../income/income-service'
 import type { CalendarService } from '../calendar/calendar-service'
+import type { CsvImportExportService } from '../csv/csv-import-export-service'
 
 export interface RecoveryMeta {
   wrappedVek: WrappedKey
@@ -46,6 +47,8 @@ export interface RecoveryStatus {
 export interface AuthServiceOptions {
   dbPath: string
   metaPath: string
+  biometricKeyPath?: string
+  profileDir?: string
   crypto?: CryptoService
   db?: DbService
   vault?: VaultService
@@ -58,6 +61,7 @@ export interface AuthServiceOptions {
   task?: TaskService
   income?: IncomeService
   calendar?: CalendarService
+  csv?: CsvImportExportService
   /** Test-only override for generated KDF params (setup/recovery/master change). */
   kdfParamOverrides?: Partial<{ m: number; t: number; p: number; dkLen: number }>
 }
@@ -80,8 +84,11 @@ export class AuthService {
   private readonly task?: TaskService
   private readonly income?: IncomeService
   private readonly calendar?: CalendarService
+  private readonly csv?: CsvImportExportService
   private readonly dbPath: string
   private readonly metaPath: string
+  private readonly biometricKeyPath?: string
+  private readonly profileDir?: string
   private readonly kdfParamOverrides?: Partial<{ m: number; t: number; p: number; dkLen: number }>
   private vek: Buffer | null = null
   private unlockedAt: string | null = null
@@ -101,8 +108,11 @@ export class AuthService {
     this.task = options.task
     this.income = options.income
     this.calendar = options.calendar
+    this.csv = options.csv
     this.dbPath = options.dbPath
     this.metaPath = options.metaPath
+    this.biometricKeyPath = options.biometricKeyPath
+    this.profileDir = options.profileDir
     this.kdfParamOverrides = options.kdfParamOverrides
     this.reauthWindowMs = options.reauthWindowMs ?? 5 * 60 * 1000
   }
@@ -187,6 +197,7 @@ export class AuthService {
 
   lock(): void {
     void this.activity?.append({ eventType: 'lock', result: 'success' })
+    this.csv?.clearPendingImports()
     this.activity?.unbind()
     this.vault?.unbind()
     this.profile?.unbind()
@@ -341,7 +352,18 @@ export class AuthService {
 
   generateRecoveryCode(): { recoveryCode: string } {
     if (!this.isUnlocked() || !this.vek) throw new Error('Vault is locked')
-    this.requireRecentReauth()
+    const meta = this.readMeta()
+    const action = meta.recovery ? 'regenerate' : 'generate'
+    try {
+      this.requireRecentReauth()
+    } catch (err) {
+      void this.activity?.append({
+        eventType: 'recovery',
+        result: 'failure',
+        metadata: { action, reason: 'reauth_required' }
+      })
+      throw err
+    }
 
     const recoveryCode = generateRecoveryCode()
     const normalized = normalizeRecoveryCode(recoveryCode)
@@ -350,7 +372,6 @@ export class AuthService {
     const wrappedVek = this.crypto.wrapKey(this.vek, recoveryKek)
 
     const now = new Date().toISOString()
-    const meta = this.readMeta()
     const hadRecovery = Boolean(meta.recovery)
     meta.recovery = {
       wrappedVek,
@@ -364,7 +385,7 @@ export class AuthService {
     void this.activity?.append({
       eventType: 'recovery',
       result: 'success',
-      metadata: { action: hadRecovery ? 'regenerate' : 'generate' }
+      metadata: { action: hadRecovery ? action : 'generate' }
     })
 
     return { recoveryCode }
@@ -372,12 +393,31 @@ export class AuthService {
 
   changeMasterPassword(currentPassword: string, newMasterPassword: string): void {
     if (!this.isUnlocked() || !this.vek) throw new Error('Vault is locked')
-    this.requireRecentReauth()
+    try {
+      this.requireRecentReauth()
+    } catch (err) {
+      void this.activity?.append({
+        eventType: 'settings',
+        result: 'failure',
+        metadata: { action: 'master_password_change', reason: 'reauth_required' }
+      })
+      throw err
+    }
 
     if (!newMasterPassword || newMasterPassword.length < 8) {
+      void this.activity?.append({
+        eventType: 'settings',
+        result: 'failure',
+        metadata: { action: 'master_password_change', reason: 'validation_failed' }
+      })
       throw new Error('Master password must be at least 8 characters')
     }
     if (currentPassword === newMasterPassword) {
+      void this.activity?.append({
+        eventType: 'settings',
+        result: 'failure',
+        metadata: { action: 'master_password_change', reason: 'validation_failed' }
+      })
       throw new Error('New master password must be different')
     }
 
@@ -557,6 +597,160 @@ export class AuthService {
     const payload = JSON.stringify(meta)
     fs.writeFileSync(tmpPath, payload, { encoding: 'utf8', mode: 0o600 })
     fs.renameSync(tmpPath, this.metaPath)
+  }
+
+  async resetVault(confirmation: string): Promise<void> {
+    if (confirmation !== 'RESET VAULT') {
+      try {
+        await this.activity?.append({
+          eventType: 'settings',
+          result: 'failure',
+          metadata: { action: 'reset_vault', reason: 'invalid_confirmation' }
+        })
+      } catch {
+        // Best-effort.
+      }
+      throw new Error('INVALID_CONFIRMATION')
+    }
+    try {
+      this.requireRecentReauth()
+    } catch (err) {
+      try {
+        await this.activity?.append({
+          eventType: 'settings',
+          result: 'failure',
+          metadata: { action: 'reset_vault', reason: 'reauth_required' }
+        })
+      } catch {
+        // Best-effort.
+      }
+      throw err
+    }
+
+    // D-030 Q2=A: best-effort pre-reset metadata-only audit before close/delete.
+    // Audit history is removed with DB deletion; this is disclosed in UI/spec.
+    try {
+      await this.activity?.append({
+        eventType: 'settings',
+        result: 'success',
+        metadata: { action: 'reset_vault', phase: 'pre_reset' }
+      })
+    } catch {
+      // Best-effort; continue with reset.
+    }
+
+    this.unbindAndClearMemory()
+
+    const errors: string[] = []
+    this.secureDeleteKnownPath(this.dbPath, errors)
+    this.secureDeleteKnownPath(`${this.dbPath}-wal`, errors, { optional: true })
+    this.secureDeleteKnownPath(`${this.dbPath}-shm`, errors, { optional: true })
+    this.secureDeleteKnownPath(`${this.dbPath}-journal`, errors, { optional: true })
+    this.secureDeleteKnownPath(this.metaPath, errors)
+    this.secureDeleteKnownPath(`${this.metaPath}.tmp`, errors, { optional: true })
+
+    if (this.biometricKeyPath) {
+      this.secureDeleteKnownPath(this.biometricKeyPath, errors, { optional: true })
+    } else {
+      try {
+        this.biometrics?.disable()
+      } catch {
+        // Best-effort; key path unknown.
+      }
+    }
+
+    if (this.profileDir) {
+      this.deleteManagedDirectory(this.profileDir, errors)
+      const profileRoot = path.dirname(this.profileDir)
+      try {
+        if (fs.existsSync(profileRoot) && fs.readdirSync(profileRoot).length === 0) {
+          fs.rmdirSync(profileRoot)
+        }
+      } catch {
+        // Best-effort.
+      }
+    }
+
+    this.vek = null
+    this.unlockedAt = null
+    this.lastReauthAt = null
+
+    if (errors.length > 0) {
+      throw new Error('RESET_FAILED')
+    }
+  }
+
+  private unbindAndClearMemory(): void {
+    this.csv?.clearPendingImports()
+    try { this.activity?.unbind() } catch { /* ignore */ }
+    try { this.vault?.unbind() } catch { /* ignore */ }
+    try { this.profile?.unbind() } catch { /* ignore */ }
+    try { this.settings?.unbind() } catch { /* ignore */ }
+    try { this.folder?.unbind() } catch { /* ignore */ }
+    try { this.search?.unbind() } catch { /* ignore */ }
+    try { this.task?.unbind() } catch { /* ignore */ }
+    try { this.income?.unbind() } catch { /* ignore */ }
+    try { this.calendar?.unbind() } catch { /* ignore */ }
+    try { this.db.close() } catch { /* ignore */ }
+    if (this.vek) this.vek.fill(0)
+    this.vek = null
+    this.unlockedAt = null
+    this.lastReauthAt = null
+  }
+
+  private secureDeleteKnownPath(targetPath: string, errors: string[], opts?: { optional?: boolean }): void {
+    try {
+      if (!fs.existsSync(targetPath)) {
+        if (opts?.optional) return
+        // Required file missing is acceptable for reset (already gone) but don't error.
+        return
+      }
+      const stat = fs.statSync(targetPath)
+      if (stat.isFile()) {
+        try {
+          const size = stat.size
+          if (size > 0 && size <= 10 * 1024 * 1024) {
+            const fd = fs.openSync(targetPath, 'r+')
+            try {
+              fs.writeSync(fd, Buffer.alloc(Math.min(size, 64 * 1024), 0), 0, Math.min(size, 64 * 1024), 0)
+              fs.fsyncSync(fd)
+            } finally {
+              fs.closeSync(fd)
+            }
+          }
+        } catch {
+          // Best-effort overwrite; continue to unlink.
+        }
+        fs.rmSync(targetPath, { force: true })
+      } else if (stat.isDirectory()) {
+        fs.rmSync(targetPath, { recursive: true, force: true })
+      }
+    } catch {
+      if (!opts?.optional) errors.push('delete_failed')
+    }
+  }
+
+  private deleteManagedDirectory(dirPath: string, errors: string[]): void {
+    try {
+      if (!fs.existsSync(dirPath)) return
+      const stat = fs.statSync(dirPath)
+      if (!stat.isDirectory()) {
+        this.secureDeleteKnownPath(dirPath, errors, { optional: true })
+        return
+      }
+      for (const entry of fs.readdirSync(dirPath)) {
+        const full = path.join(dirPath, entry)
+        const entryStat = fs.statSync(full)
+        if (entryStat.isDirectory()) {
+          this.deleteManagedDirectory(full, errors)
+        } else {
+          this.secureDeleteKnownPath(full, errors, { optional: true })
+        }
+      }
+      fs.rmdirSync(dirPath)
+    } catch {
+      errors.push('delete_failed')
+    }
   }
 
   private readMeta(): AuthMeta {
