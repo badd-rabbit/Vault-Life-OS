@@ -59,7 +59,8 @@ function bootstrap(): void {
         dbPath: join(userData, 'vault.db'),
         metaPath: join(userData, 'vault.meta.json'),
         biometricKeyPath: join(userData, 'biometric.key.json'),
-        profileDir: join(userData, 'profile', 'avatars')
+        profileDir: join(userData, 'profile', 'avatars'),
+        iconCacheDir: join(userData, 'icon-cache')
       },
       biometricDeps,
       app.getVersion()

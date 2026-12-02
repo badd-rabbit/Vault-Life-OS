@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { nativeImage } from 'electron'
 import type { AppDatabase } from '../db/database'
 import { CryptoService } from '../crypto/crypto-service'
 import { SqliteProfileRepository } from '../../repositories/sqlite/profile-repository'
@@ -9,6 +10,7 @@ import type { ActivityService } from '../activity/activity-service'
 
 const ALLOWED_AVATAR_MIME_TYPES: ReadonlySet<AvatarMimeType> = new Set(['image/png', 'image/jpeg', 'image/webp'])
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024
+const MAX_AVATAR_DIMENSION = 2048
 const MAX_DISPLAY_NAME_LENGTH = 80
 
 const EXT_BY_MIME: Record<AvatarMimeType, string> = {
@@ -84,7 +86,7 @@ export class ProfileService {
 
   async setAvatar(input: SetAvatarInput): Promise<UserProfileRecord> {
     const mimeType = this.assertAllowedMimeType(input.mimeType)
-    this.assertValidAvatarBytes(input.bytes)
+    this.assertValidAvatarImage(input.bytes, mimeType)
 
     fs.mkdirSync(this.avatarsDir, { recursive: true })
     const fileName = `${randomUUID()}${EXT_BY_MIME[mimeType]}`
@@ -162,6 +164,18 @@ export class ProfileService {
     return fs.existsSync(resolved) ? resolved : null
   }
 
+  async getAvatarData(): Promise<{ dataUrl: string; mimeType: AvatarMimeType; updatedAt: string } | null> {
+    const existing = await this.getRepo().get()
+    const avatar = existing?.payload.avatar
+    if (!avatar?.fileName) return null
+    const resolved = this.resolveManagedAvatarPath(avatar.fileName)
+    if (!fs.existsSync(resolved)) return null
+    const bytes = fs.readFileSync(resolved)
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_AVATAR_BYTES) return null
+    const dataUrl = `data:${avatar.mimeType};base64,${bytes.toString('base64')}`
+    return { dataUrl, mimeType: avatar.mimeType, updatedAt: avatar.updatedAt }
+  }
+
   normalizeDisplayName(displayName: string | null): string | null {
     if (displayName === null) return null
     const trimmed = displayName.trim()
@@ -188,6 +202,26 @@ export class ProfileService {
     }
     if (bytes.byteLength > MAX_AVATAR_BYTES) {
       throw new Error('Avatar file is too large')
+    }
+  }
+
+  assertValidAvatarImage(bytes: Buffer, _mimeType: AvatarMimeType): void {
+    this.assertValidAvatarBytes(bytes)
+    let image
+    try {
+      image = nativeImage.createFromBuffer(bytes)
+    } catch {
+      throw new Error('Invalid avatar image')
+    }
+    if (!image || image.isEmpty()) {
+      throw new Error('Invalid avatar image')
+    }
+    const size = image.getSize()
+    if (!size.width || !size.height) {
+      throw new Error('Invalid avatar image')
+    }
+    if (size.width > MAX_AVATAR_DIMENSION || size.height > MAX_AVATAR_DIMENSION) {
+      throw new Error(`Avatar dimensions must be at most ${MAX_AVATAR_DIMENSION}x${MAX_AVATAR_DIMENSION}`)
     }
   }
 
@@ -224,5 +258,6 @@ export class ProfileService {
 export const PROFILE_LIMITS = {
   maxDisplayNameLength: MAX_DISPLAY_NAME_LENGTH,
   maxAvatarBytes: MAX_AVATAR_BYTES,
+  maxAvatarDimension: MAX_AVATAR_DIMENSION,
   allowedAvatarMimeTypes: [...ALLOWED_AVATAR_MIME_TYPES] as AvatarMimeType[]
 } as const

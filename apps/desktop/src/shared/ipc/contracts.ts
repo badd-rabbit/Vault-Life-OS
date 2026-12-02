@@ -594,3 +594,91 @@ export const activityListResponseSchema = z.object({
 })
 export type ActivityListRequest = z.infer<typeof activityListRequestSchema>
 export type ActivityListResponse = z.infer<typeof activityListResponseSchema>
+
+export const activityExportResponseSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), basename: z.string().min(1), itemCount: z.number().int().nonnegative() }),
+  z.object({ ok: z.literal(false), cancelled: z.literal(true) })
+])
+export type ActivityExportResponse = z.infer<typeof activityExportResponseSchema>
+
+export const activityClearRequestSchema = z
+  .object({
+    confirmed: z.literal(true)
+  })
+  .strict()
+export const activityClearResponseSchema = z.object({
+  ok: z.literal(true),
+  clearedCount: z.number().int().nonnegative()
+})
+export type ActivityClearRequest = z.infer<typeof activityClearRequestSchema>
+export type ActivityClearResponse = z.infer<typeof activityClearResponseSchema>
+
+export const profileAvatarMetaDtoSchema = z.object({
+  mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+  sizeBytes: z.number().int().nonnegative(),
+  updatedAt: z.string().min(1)
+})
+
+export const profileDtoSchema = z.object({
+  id: z.string().min(1),
+  displayName: z.string().nullable(),
+  avatar: profileAvatarMetaDtoSchema.nullable(),
+  createdAt: z.string().min(1),
+  updatedAt: z.string().min(1)
+})
+export type ProfileDto = z.infer<typeof profileDtoSchema>
+
+export const profileGetResponseSchema = profileDtoSchema.nullable()
+export type ProfileGetResponse = z.infer<typeof profileGetResponseSchema>
+
+export const profileUpdateDisplayNameRequestSchema = z.object({
+  displayName: z.string().max(80).nullable()
+})
+export const profileUpdateDisplayNameResponseSchema = profileDtoSchema
+export type ProfileUpdateDisplayNameRequest = z.infer<typeof profileUpdateDisplayNameRequestSchema>
+export type ProfileUpdateDisplayNameResponse = z.infer<typeof profileUpdateDisplayNameResponseSchema>
+
+export const profileSetAvatarResponseSchema = z.discriminatedUnion('ok', [
+  z.object({ ok: z.literal(true), profile: profileDtoSchema }),
+  z.object({ ok: z.literal(false), cancelled: z.literal(true) })
+])
+export type ProfileSetAvatarResponse = z.infer<typeof profileSetAvatarResponseSchema>
+
+export const profileClearAvatarResponseSchema = profileDtoSchema
+export type ProfileClearAvatarResponse = z.infer<typeof profileClearAvatarResponseSchema>
+
+export const profileGetAvatarResponseSchema = z.discriminatedUnion('ok', [
+  z.object({
+    ok: z.literal(true),
+    dataUrl: z.string().min(1),
+    mimeType: z.enum(['image/png', 'image/jpeg', 'image/webp']),
+    updatedAt: z.string().min(1)
+  }),
+  z.object({ ok: z.literal(false), reason: z.literal('not_found') })
+])
+export type ProfileGetAvatarResponse = z.infer<typeof profileGetAvatarResponseSchema>
+
+export const iconGetForVaultItemRequestSchema = z.object({
+  itemId: z.string().uuid()
+})
+export const iconReasonSchema = z.enum(['disabled', 'not_found', 'invalid', 'fetch_failed', 'unsupported'])
+export const iconGetResponseSchema = z.discriminatedUnion('ok', [
+  z.object({
+    ok: z.literal(true),
+    dataUrl: z.string().min(1),
+    mimeType: z.enum(['image/png', 'image/jpeg', 'image/x-icon', 'image/webp']),
+    cached: z.boolean()
+  }),
+  z.object({
+    ok: z.literal(false),
+    reason: iconReasonSchema
+  })
+])
+export type IconGetForVaultItemRequest = z.infer<typeof iconGetForVaultItemRequestSchema>
+export type IconGetResponse = z.infer<typeof iconGetResponseSchema>
+
+export const iconClearCacheResponseSchema = z.object({
+  ok: z.literal(true),
+  clearedEntries: z.number().int().nonnegative()
+})
+export type IconClearCacheResponse = z.infer<typeof iconClearCacheResponseSchema>

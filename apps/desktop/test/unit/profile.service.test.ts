@@ -1,7 +1,24 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('electron', () => ({
+  nativeImage: {
+    createFromBuffer: (buf: Buffer) => {
+      const isPng = buf[0] === 137 && buf[1] === 80
+      const isJpeg = buf[0] === 255 && buf[1] === 216
+      const isWebp = buf.toString('ascii', 0, 4) === 'RIFF'
+      const ok = isPng || isJpeg || isWebp
+      const tooBig = ok && buf.includes(Buffer.from('BIGDIM'))
+      return {
+        isEmpty: () => !ok,
+        getSize: () => ({ width: ok ? (tooBig ? 4096 : 128) : 0, height: ok ? (tooBig ? 4096 : 128) : 0 })
+      }
+    }
+  }
+}))
+
 import { openEncryptedDatabase } from '../../src/main/services/db/database'
 import { runMigrations } from '../../src/main/services/db/migrations'
 import { CryptoService } from '../../src/main/services/crypto/crypto-service'
@@ -104,6 +121,28 @@ describe('ProfileService (P2-T2)', () => {
     await expect(svc.setAvatar({ bytes: Buffer.alloc(2 * 1024 * 1024 + 1, 1), mimeType: 'image/png' })).rejects.toThrow(
       /too large/
     )
+  })
+
+  it('rejects invalid/undecodable avatar images (T2-10)', async () => {
+    const { svc } = setup()
+    await expect(svc.setAvatar({ bytes: Buffer.from([0, 1, 2, 3, 4, 5]), mimeType: 'image/png' })).rejects.toThrow(
+      /Invalid avatar image/
+    )
+  })
+
+  it('rejects avatars exceeding max dimensions (T2-10)', async () => {
+    const { svc } = setup()
+    const big = Buffer.concat([pngBytes(), Buffer.from('BIGDIM')])
+    await expect(svc.setAvatar({ bytes: big, mimeType: 'image/png' })).rejects.toThrow(/dimensions/i)
+  })
+
+  it('returns safe avatar data URL (no raw path)', async () => {
+    const { svc } = setup()
+    await svc.setAvatar({ bytes: pngBytes(), mimeType: 'image/png' })
+    const data = await svc.getAvatarData()
+    expect(data?.mimeType).toBe('image/png')
+    expect(data?.dataUrl.startsWith('data:image/png;base64,')).toBe(true)
+    expect(data?.dataUrl).not.toContain('/home/')
   })
 
   it('rejects path traversal and unsafe file refs', async () => {

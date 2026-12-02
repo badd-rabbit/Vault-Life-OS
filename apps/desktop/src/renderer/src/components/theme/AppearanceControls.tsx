@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ACCENT_PRESETS, FONT_SIZE_PRESETS, type AccentPresetId, type FontSizePresetId } from '../../lib/appearance'
 import { THEME_MODES, type ThemeMode } from '../../lib/theme'
 import { useAppearance } from '../../lib/use-appearance'
 import { useTheme } from '../../lib/use-theme'
+import { ipcClient } from '../../lib/ipc-client'
 
 const MODE_LABELS: Record<ThemeMode, string> = {
   light: 'Light',
@@ -42,6 +43,61 @@ function OptionButton({
 export function AppearanceControls(): JSX.Element {
   const { mode, setMode } = useTheme()
   const { accent, fontSize, setAccent, setFontSize } = useAppearance()
+  const [websiteIconsEnabled, setWebsiteIconsEnabled] = useState(false)
+  const [websiteIconsBusy, setWebsiteIconsBusy] = useState(false)
+  const [websiteIconsStatus, setWebsiteIconsStatus] = useState<string | null>(null)
+  const [websiteIconsError, setWebsiteIconsError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    void ipcClient.settings
+      .get('security.faviconFetchEnabled')
+      .then((res) => {
+        if (cancelled) return
+        setWebsiteIconsEnabled(res.value === true)
+      })
+      .catch(() => {
+        // Keep default off if unavailable.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  async function handleWebsiteIconsToggle(next: boolean): Promise<void> {
+    if (websiteIconsBusy || next === websiteIconsEnabled) return
+    setWebsiteIconsBusy(true)
+    setWebsiteIconsStatus(null)
+    setWebsiteIconsError(null)
+    try {
+      const res = await ipcClient.settings.set('security.faviconFetchEnabled', next)
+      const saved = res.value === true
+      setWebsiteIconsEnabled(saved)
+      setWebsiteIconsStatus(saved ? 'Website icons enabled. Icons will be fetched by the app when needed.' : 'Website icons disabled. No remote icon fetches will occur.')
+      window.dispatchEvent(new CustomEvent('vlos:website-icons-setting-changed', { detail: { enabled: saved } }))
+    } catch {
+      setWebsiteIconsError('Failed to update website icon setting.')
+    } finally {
+      setWebsiteIconsBusy(false)
+    }
+  }
+
+  async function handleClearIconCache(): Promise<void> {
+    if (websiteIconsBusy) return
+    setWebsiteIconsBusy(true)
+    setWebsiteIconsStatus(null)
+    setWebsiteIconsError(null)
+    try {
+      const res = await ipcClient.icons.clearCache()
+      setWebsiteIconsStatus(`Icon cache cleared (${res.clearedEntries} cached entr${res.clearedEntries === 1 ? 'y' : 'ies'} removed).`)
+      window.dispatchEvent(new CustomEvent('vlos:website-icons-setting-changed', { detail: { cacheCleared: true } }))
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Failed to clear icon cache.'
+      setWebsiteIconsError(message)
+    } finally {
+      setWebsiteIconsBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -103,6 +159,44 @@ export function AppearanceControls(): JSX.Element {
               {preset.label}
             </OptionButton>
           ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="text-sm font-medium text-text-primary mb-2" id="website-icons-label">
+          Website icons
+        </div>
+        <p className="text-xs text-text-muted mb-3">
+          Off by default. When enabled, the app fetches website icons through the main process for saved logins and caches them locally.
+          This can reveal domain requests to those websites. No remote icon fetch occurs while off.
+        </p>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="website-icons-label">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={websiteIconsEnabled}
+            className={`rounded-lg border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+              websiteIconsEnabled
+                ? 'bg-accent-primary text-accent-contrast border-accent-primary'
+                : 'bg-surface-elevated text-text-primary border-border-subtle hover:bg-surface-bg'
+            }`}
+            onClick={() => void handleWebsiteIconsToggle(!websiteIconsEnabled)}
+            disabled={websiteIconsBusy}
+          >
+            {websiteIconsEnabled ? 'On' : 'Off'}
+          </button>
+          <button
+            type="button"
+            className="rounded-lg border border-border-subtle bg-surface-elevated text-text-primary px-3 py-2 text-sm hover:bg-surface-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
+            onClick={() => void handleClearIconCache()}
+            disabled={websiteIconsBusy}
+          >
+            Clear icon cache
+          </button>
+        </div>
+        <div aria-live="polite" role="status" className="text-xs mt-2">
+          {websiteIconsStatus && <span className="text-status-success">{websiteIconsStatus}</span>}
+          {websiteIconsError && <span className="text-status-danger">{websiteIconsError}</span>}
         </div>
       </div>
     </div>

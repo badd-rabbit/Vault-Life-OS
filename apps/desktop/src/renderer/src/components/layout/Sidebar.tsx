@@ -1,11 +1,22 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { NAV_ITEMS, NAV_SECTIONS, type NavItem } from '../../app/nav-config'
+import type { ProfileDto } from '@shared/ipc/contracts'
 
 interface SidebarProps {
   collapsed: boolean
   onToggle: () => void
   onLock: () => void
+  profile?: ProfileDto | null
+  profileAvatarDataUrl?: string | null
+}
+
+function initials(name: string | null | undefined): string {
+  const value = (name ?? '').trim()
+  if (!value) return 'VL'
+  const parts = value.split(/\s+/).filter(Boolean)
+  const chars = parts.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '')
+  return chars.join('') || 'VL'
 }
 
 function NavItemRow({
@@ -51,7 +62,9 @@ function NavItemRow({
   )
 }
 
-export function Sidebar({ collapsed, onToggle, onLock }: SidebarProps): JSX.Element {
+export function Sidebar({ collapsed, onToggle, onLock, profile, profileAvatarDataUrl }: SidebarProps): JSX.Element {
+  const displayName = (profile?.displayName ?? '').trim() || 'Local User'
+  const avatarLetter = initials(profile?.displayName ?? null)
   return (
     <aside
       id="app-sidebar"
@@ -64,14 +77,18 @@ export function Sidebar({ collapsed, onToggle, onLock }: SidebarProps): JSX.Elem
         <div className={`flex items-center gap-3 px-2 py-3 ${collapsed ? 'justify-center' : 'justify-between'}`}>
           <div className="flex items-center gap-3 min-w-0">
             <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-primary text-white text-sm font-semibold"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-primary text-white text-sm font-semibold overflow-hidden"
               aria-hidden="true"
             >
-              VL
+              {profileAvatarDataUrl ? (
+                <img src={profileAvatarDataUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                avatarLetter
+              )}
             </div>
             {!collapsed && (
               <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">Local User</div>
+                <div className="text-sm font-semibold truncate">{displayName}</div>
                 <div className="text-xs text-text-muted truncate">Vault Life OS</div>
               </div>
             )}

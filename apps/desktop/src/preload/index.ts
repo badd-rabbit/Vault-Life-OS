@@ -22,8 +22,20 @@ import {
   csvImportCommitResponseSchema,
   csvImportPreviewResponseSchema,
   csvTemplateResponseSchema,
+  activityClearRequestSchema,
+  activityClearResponseSchema,
+  activityExportResponseSchema,
   activityListRequestSchema,
   activityListResponseSchema,
+  iconClearCacheResponseSchema,
+  iconGetForVaultItemRequestSchema,
+  iconGetResponseSchema,
+  profileClearAvatarResponseSchema,
+  profileGetAvatarResponseSchema,
+  profileGetResponseSchema,
+  profileSetAvatarResponseSchema,
+  profileUpdateDisplayNameRequestSchema,
+  profileUpdateDisplayNameResponseSchema,
   emptyRequestSchema,
   folderCreateRequestSchema,
   folderCreateResponseSchema,
@@ -106,7 +118,16 @@ import {
   type CsvImportCommitResponse,
   type CsvImportPreviewResponse,
   type CsvTemplateResponse,
+  type ActivityClearResponse,
+  type ActivityExportResponse,
   type ActivityListResponse,
+  type IconClearCacheResponse,
+  type IconGetResponse,
+  type ProfileClearAvatarResponse,
+  type ProfileGetAvatarResponse,
+  type ProfileGetResponse,
+  type ProfileSetAvatarResponse,
+  type ProfileUpdateDisplayNameResponse,
   type FolderListResponse,
   type SettingsGetManyResponse,
   type SettingsGetResponse,
@@ -407,6 +428,49 @@ const vaultApi = {
       const req = activityListRequestSchema.parse(request)
       const result = await ipcRenderer.invoke(IPC_CHANNELS.activity.list, req)
       return activityListResponseSchema.parse(result)
+    },
+    export: async (): Promise<ActivityExportResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.activity.export, emptyRequestSchema.parse(undefined))
+      return activityExportResponseSchema.parse(result)
+    },
+    clear: async (request: unknown): Promise<ActivityClearResponse> => {
+      const req = activityClearRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.activity.clear, req)
+      return activityClearResponseSchema.parse(result)
+    }
+  },
+  icons: {
+    getForVaultItem: async (request: unknown): Promise<IconGetResponse> => {
+      const req = iconGetForVaultItemRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.icons.getForVaultItem, req)
+      return iconGetResponseSchema.parse(result)
+    },
+    clearCache: async (): Promise<IconClearCacheResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.icons.clearCache, emptyRequestSchema.parse(undefined))
+      return iconClearCacheResponseSchema.parse(result)
+    }
+  },
+  profile: {
+    get: async (): Promise<ProfileGetResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.profile.get, emptyRequestSchema.parse(undefined))
+      return profileGetResponseSchema.parse(result)
+    },
+    updateDisplayName: async (request: unknown): Promise<ProfileUpdateDisplayNameResponse> => {
+      const req = profileUpdateDisplayNameRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.profile.updateDisplayName, req)
+      return profileUpdateDisplayNameResponseSchema.parse(result)
+    },
+    setAvatar: async (): Promise<ProfileSetAvatarResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.profile.setAvatar, emptyRequestSchema.parse(undefined))
+      return profileSetAvatarResponseSchema.parse(result)
+    },
+    clearAvatar: async (): Promise<ProfileClearAvatarResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.profile.clearAvatar, emptyRequestSchema.parse(undefined))
+      return profileClearAvatarResponseSchema.parse(result)
+    },
+    getAvatar: async (): Promise<ProfileGetAvatarResponse> => {
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.profile.getAvatar, emptyRequestSchema.parse(undefined))
+      return profileGetAvatarResponseSchema.parse(result)
     }
   },
   settings: {

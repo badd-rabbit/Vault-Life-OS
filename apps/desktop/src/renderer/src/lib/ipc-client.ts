@@ -10,7 +10,16 @@ import type {
   CsvImportCommitResponse,
   CsvImportPreviewResponse,
   CsvTemplateResponse,
+  ActivityClearResponse,
+  ActivityExportResponse,
   ActivityListResponse,
+  IconClearCacheResponse,
+  IconGetResponse,
+  ProfileClearAvatarResponse,
+  ProfileGetAvatarResponse,
+  ProfileGetResponse,
+  ProfileSetAvatarResponse,
+  ProfileUpdateDisplayNameResponse,
   FolderDto,
   FolderListResponse,
   SearchQueryResponse,
@@ -174,7 +183,21 @@ export const ipcClient = {
       offset?: number
       eventType?: string
       result?: 'success' | 'failure'
-    }): Promise<ActivityListResponse> => window.vaultApi.activity.list(request)
+    }): Promise<ActivityListResponse> => window.vaultApi.activity.list(request),
+    export: (): Promise<ActivityExportResponse> => window.vaultApi.activity.export(),
+    clear: (confirmed: true): Promise<ActivityClearResponse> => window.vaultApi.activity.clear({ confirmed })
+  },
+  icons: {
+    getForVaultItem: (itemId: string): Promise<IconGetResponse> => window.vaultApi.icons.getForVaultItem({ itemId }),
+    clearCache: (): Promise<IconClearCacheResponse> => window.vaultApi.icons.clearCache()
+  },
+  profile: {
+    get: (): Promise<ProfileGetResponse> => window.vaultApi.profile.get(),
+    updateDisplayName: (displayName: string | null): Promise<ProfileUpdateDisplayNameResponse> =>
+      window.vaultApi.profile.updateDisplayName({ displayName }),
+    setAvatar: (): Promise<ProfileSetAvatarResponse> => window.vaultApi.profile.setAvatar(),
+    clearAvatar: (): Promise<ProfileClearAvatarResponse> => window.vaultApi.profile.clearAvatar(),
+    getAvatar: (): Promise<ProfileGetAvatarResponse> => window.vaultApi.profile.getAvatar()
   },
   settings: {
     get: (key: string): Promise<SettingsGetResponse> => window.vaultApi.settings.get({ key }),

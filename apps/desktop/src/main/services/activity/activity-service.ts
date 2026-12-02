@@ -41,6 +41,49 @@ export class ActivityService {
     return this.repo.list(query)
   }
 
+  async listAllForExport(maxRows = 10000): Promise<AuditEvent[]> {
+    if (!this.repo) return []
+    const limit = Math.max(1, Math.min(10000, Math.floor(maxRows)))
+    const pageSize = 100
+    const items: AuditEvent[] = []
+    let offset = 0
+    while (items.length < limit) {
+      const res = await this.repo.list({ limit: Math.min(pageSize, limit - items.length), offset })
+      items.push(...res.items)
+      offset += res.items.length
+      if (res.items.length === 0 || offset >= res.total) break
+    }
+    return items.slice(0, limit)
+  }
+
+  async clearAll(): Promise<{ clearedCount: number }> {
+    if (!this.repo) throw new Error('Vault is locked')
+    try {
+      const { clearedCount } = await this.repo.clearAll()
+      try {
+        await this.append({
+          eventType: 'clear',
+          result: 'success',
+          metadata: { action: 'clear', clearedCount }
+        })
+      } catch {
+        // Best-effort: clear already happened; D-028 audit event may be missing on append failure.
+      }
+      return { clearedCount }
+    } catch (err) {
+      try {
+        await this.append({
+          eventType: 'clear',
+          result: 'failure',
+          metadata: { action: 'clear', reason: 'clear_failed' }
+        })
+      } catch {
+        // Best-effort.
+      }
+      throw err
+    }
+  }
+
   private sanitizeMetadata(metadata: Record<string, string | number | boolean | null>) {
     const out: Record<string, string | number | boolean | null> = {}
     for (const [k, v] of Object.entries(metadata)) {

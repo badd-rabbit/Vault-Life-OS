@@ -56,6 +56,13 @@ export function ActivityLogScreen(): JSX.Element {
   const [result, setResult] = useState<'success' | 'failure' | ''>('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [clearOpen, setClearOpen] = useState(false)
+  const [clearConfirmed, setClearConfirmed] = useState(false)
+  const [clearBusy, setClearBusy] = useState(false)
+  const [clearError, setClearError] = useState<string | null>(null)
+  const [clearNeedsReauth, setClearNeedsReauth] = useState(false)
+  const [clearMasterPassword, setClearMasterPassword] = useState('')
+  const [refreshToken, setRefreshToken] = useState(0)
 
   const page = Math.floor(offset / PAGE_SIZE) + 1
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
@@ -98,7 +105,7 @@ export function ActivityLogScreen(): JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [query])
+  }, [query, refreshToken])
 
   function onFilterChange(nextEventType: AuditEventType | '', nextResult: 'success' | 'failure' | ''): void {
     setOffset(0)
@@ -106,13 +113,142 @@ export function ActivityLogScreen(): JSX.Element {
     setResult(nextResult)
   }
 
+  function openClearDialog(): void {
+    setClearError(null)
+    setClearConfirmed(false)
+    setClearNeedsReauth(false)
+    setClearMasterPassword('')
+    setClearOpen(true)
+  }
+
+  function closeClearDialog(): void {
+    if (clearBusy) return
+    setClearOpen(false)
+    setClearError(null)
+    setClearConfirmed(false)
+    setClearNeedsReauth(false)
+    setClearMasterPassword('')
+  }
+
+  useEffect(() => {
+    if (!clearOpen) return
+    function onKeyDown(e: KeyboardEvent): void {
+      if (e.key === 'Escape' && !clearBusy) {
+        setClearOpen(false)
+        setClearError(null)
+        setClearConfirmed(false)
+        setClearNeedsReauth(false)
+        setClearMasterPassword('')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [clearOpen, clearBusy])
+
+  async function handleExportBeforeClear(): Promise<void> {
+    setClearError(null)
+    setClearBusy(true)
+    try {
+      const res = await ipcClient.activity.export()
+      if (!res.ok && !res.cancelled) {
+        setClearError('Failed to export activity log.')
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      if (msg.includes('REAUTH_REQUIRED') || msg.includes('Vault is locked')) {
+        setClearNeedsReauth(true)
+        setClearError('Re-authentication required before exporting the activity log.')
+      } else {
+        setClearError('Failed to export activity log.')
+      }
+    } finally {
+      setClearBusy(false)
+    }
+  }
+
+  async function runClear(): Promise<void> {
+    await ipcClient.activity.clear(true)
+    setClearOpen(false)
+    setClearConfirmed(false)
+    setClearNeedsReauth(false)
+    setClearMasterPassword('')
+    setClearError(null)
+    setOffset(0)
+    setRefreshToken((t) => t + 1)
+  }
+
+  async function handleClear(): Promise<void> {
+    setClearError(null)
+    if (!clearConfirmed) {
+      setClearError('Please confirm that you understand this action is irreversible.')
+      return
+    }
+    setClearBusy(true)
+    try {
+      await runClear()
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      if (msg.includes('REAUTH_REQUIRED')) {
+        setClearNeedsReauth(true)
+        setClearError('Re-authentication required to clear the activity log.')
+      } else if (msg.includes('CONFIRMATION_REQUIRED')) {
+        setClearError('Please confirm that you understand this action is irreversible.')
+      } else {
+        setClearError('Failed to clear activity log.')
+      }
+    } finally {
+      setClearBusy(false)
+    }
+  }
+
+  async function handleClearReauthAndRetry(): Promise<void> {
+    if (!clearMasterPassword) {
+      setClearError('Master password is required for re-authentication.')
+      return
+    }
+    if (!clearConfirmed) {
+      setClearError('Please confirm that you understand this action is irreversible.')
+      return
+    }
+    setClearBusy(true)
+    setClearError(null)
+    try {
+      await ipcClient.auth.reauth(clearMasterPassword)
+      setClearMasterPassword('')
+      setClearNeedsReauth(false)
+      await runClear()
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      if (msg.includes('REAUTH_REQUIRED')) {
+        setClearNeedsReauth(true)
+        setClearError('Re-authentication required to clear the activity log.')
+      } else if (msg.includes('Invalid master password')) {
+        setClearError('Master password is incorrect.')
+      } else {
+        setClearError('Failed to clear activity log.')
+      }
+    } finally {
+      setClearBusy(false)
+    }
+  }
+
   return (
     <div className="space-y-4 max-w-5xl">
-      <div>
-        <h1 className="text-2xl font-semibold text-text-primary">Activity log</h1>
-        <p className="text-sm text-text-muted mt-1">
-          Metadata-only audit events. Sensitive values, secrets, and file paths are not shown.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold text-text-primary">Activity log</h1>
+          <p className="text-sm text-text-muted mt-1">
+            Metadata-only audit events. Sensitive values, secrets, and file paths are not shown.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="rounded-lg border border-status-danger/40 px-3 py-2 text-sm text-status-danger hover:bg-status-danger/10 disabled:opacity-50"
+          onClick={openClearDialog}
+          disabled={loading || clearBusy}
+        >
+          Clear activity log
+        </button>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end" aria-label="Activity filters">
@@ -250,6 +386,104 @@ export function ActivityLogScreen(): JSX.Element {
           </button>
         </div>
       </div>
+
+      {clearOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="clear-activity-title"
+        >
+          <div className="w-full max-w-lg rounded-lg border border-border-subtle bg-surface-elevated p-5 space-y-4 shadow-lg">
+            <div>
+              <h2 id="clear-activity-title" className="text-lg font-semibold text-text-primary">
+                Clear activity log
+              </h2>
+              <p className="text-sm text-text-muted mt-2">
+                This will permanently delete all metadata-only activity log history from this device. This action cannot
+                be undone. A metadata-only clear event will be recorded after the clear completes.
+              </p>
+              <p className="text-xs text-text-muted mt-2">
+                Optional: export a metadata-only JSON copy before clearing. The export contains only the same safe
+                metadata already shown in the Activity Log (no secrets, passwords, recovery codes, keys, or file paths).
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="rounded-lg border border-border-subtle px-3 py-2 text-sm disabled:opacity-50"
+                onClick={() => void handleExportBeforeClear()}
+                disabled={clearBusy}
+              >
+                Export metadata-only JSON
+              </button>
+            </div>
+
+            <label className="flex items-start gap-2 text-sm text-text-primary">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={clearConfirmed}
+                onChange={(e) => setClearConfirmed(e.target.checked)}
+                disabled={clearBusy}
+              />
+              <span>I understand this will permanently clear activity log history and cannot be undone.</span>
+            </label>
+
+            {clearNeedsReauth && (
+              <label className="block">
+                <span className="text-xs text-text-secondary mb-1 block">Master password (re-authentication required)</span>
+                <input
+                  type="password"
+                  className="w-full rounded-lg border border-border-subtle bg-surface-base px-3 py-2 text-sm"
+                  placeholder="Master password"
+                  value={clearMasterPassword}
+                  onChange={(e) => setClearMasterPassword(e.target.value)}
+                  autoComplete="current-password"
+                  disabled={clearBusy}
+                />
+              </label>
+            )}
+
+            {clearError && (
+              <p className="text-sm text-status-danger" role="status">
+                {clearError}
+              </p>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="rounded-lg border border-border-subtle px-3 py-2 text-sm disabled:opacity-50"
+                onClick={closeClearDialog}
+                disabled={clearBusy}
+              >
+                Cancel
+              </button>
+              {clearNeedsReauth ? (
+                <button
+                  type="button"
+                  className="rounded-lg bg-status-danger px-3 py-2 text-sm text-white disabled:opacity-50"
+                  onClick={() => void handleClearReauthAndRetry()}
+                  disabled={clearBusy || !clearConfirmed}
+                >
+                  {clearBusy ? 'Clearing…' : 'Re-auth and clear'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="rounded-lg bg-status-danger px-3 py-2 text-sm text-white disabled:opacity-50"
+                  onClick={() => void handleClear()}
+                  disabled={clearBusy || !clearConfirmed}
+                >
+                  {clearBusy ? 'Clearing…' : 'Clear activity log'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

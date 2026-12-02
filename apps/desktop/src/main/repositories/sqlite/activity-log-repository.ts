@@ -86,6 +86,16 @@ export class SqliteActivityLogRepository implements ActivityLogRepository {
     }
   }
 
+  async clearAll(): Promise<{ clearedCount: number }> {
+    const clearTx = this.db.transaction(() => {
+      const row = this.db.prepare('SELECT COUNT(*) as count FROM activity_log').get() as { count: number }
+      const clearedCount = Number(row.count ?? 0)
+      this.db.prepare('DELETE FROM activity_log').run()
+      return { clearedCount }
+    })
+    return clearTx()
+  }
+
   private toEvent(r: AuditRow): AuditEvent {
     return {
       id: r.id,

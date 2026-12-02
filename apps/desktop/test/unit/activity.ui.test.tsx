@@ -13,7 +13,7 @@ vi.mock('../../src/renderer/src/lib/ipc-client', () => ({
 import { ActivityLogScreen } from '../../src/renderer/src/features/activity/ActivityLogScreen'
 
 describe('ActivityLogScreen (P8-T1 / D-025)', () => {
-  it('renders metadata-only activity log UI with filters and pagination controls', () => {
+  it('renders metadata-only activity log UI with filters, pagination, and clear action', () => {
     const html = renderToStaticMarkup(<ActivityLogScreen />)
     expect(html).toContain('Activity log')
     expect(html).toContain('Metadata-only audit events. Sensitive values, secrets, and file paths are not shown.')
@@ -22,6 +22,7 @@ describe('ActivityLogScreen (P8-T1 / D-025)', () => {
     expect(html).toContain('Previous')
     expect(html).toContain('Next')
     expect(html).toContain('Page 1 of 1')
+    expect(html).toContain('Clear activity log')
   })
 
   it('does not use dangerouslySetInnerHTML', async () => {

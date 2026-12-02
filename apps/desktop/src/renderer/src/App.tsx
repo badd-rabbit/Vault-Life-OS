@@ -9,10 +9,12 @@ import { MasterPasswordControls } from './components/settings/MasterPasswordCont
 import { BackupExportControls } from './components/settings/BackupExportControls'
 import { CsvDataControls } from './components/settings/CsvDataControls'
 import { ResetVaultControls } from './components/settings/ResetVaultControls'
+import { AccountProfileControls } from './components/settings/AccountProfileControls'
 import { ipcClient } from './lib/ipc-client'
 import { syncAppearanceSettingsOnUnlock } from './lib/settings-sync'
 import { useAutoLock } from './lib/use-auto-lock'
 import { AUTO_LOCK_MINUTES, type AutoLockMinutes } from '@shared/domain/settings-registry'
+import type { ProfileDto } from '@shared/ipc/contracts'
 
 const LockerScreen = lazy(() => import('./features/locker/LockerScreen').then((m) => ({ default: m.LockerScreen })))
 const NotesScreen = lazy(() => import('./features/notes/NotesScreen').then((m) => ({ default: m.NotesScreen })))
@@ -47,6 +49,8 @@ export default function App(): JSX.Element {
     platform: string
     reason?: string
   } | null>(null)
+  const [profile, setProfile] = useState<ProfileDto | null>(null)
+  const [profileAvatarDataUrl, setProfileAvatarDataUrl] = useState<string | null>(null)
   const [autoLockMinutes, setAutoLockMinutes] = useState<AutoLockMinutes>(15)
   const [recoveryConfigured, setRecoveryConfigured] = useState(false)
   const [showRecovery, setShowRecovery] = useState(false)
@@ -67,6 +71,20 @@ export default function App(): JSX.Element {
     const s = await ipcClient.auth.status()
     setStatus(s)
     await refreshBiometric()
+  }
+
+  async function handleProfileChange(nextProfile: ProfileDto | null): Promise<void> {
+    setProfile(nextProfile)
+    if (nextProfile?.avatar) {
+      try {
+        const avatar = await ipcClient.profile.getAvatar()
+        setProfileAvatarDataUrl(avatar.ok ? avatar.dataUrl : null)
+      } catch {
+        setProfileAvatarDataUrl(null)
+      }
+    } else {
+      setProfileAvatarDataUrl(null)
+    }
   }
 
   useEffect(() => {
@@ -99,12 +117,41 @@ export default function App(): JSX.Element {
       setNewMasterPassword('')
       setConfirmNewMasterPassword('')
       setShowRecovery(false)
+      setProfile(null)
+      setProfileAvatarDataUrl(null)
     }
   }, [status?.unlocked, status?.initialized])
 
   useEffect(() => {
     if (status?.unlocked) {
       void syncAppearanceSettingsOnUnlock()
+    }
+  }, [status?.unlocked])
+
+  useEffect(() => {
+    if (!status?.unlocked) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const p = await ipcClient.profile.get()
+        if (cancelled) return
+        setProfile(p)
+        if (p?.avatar) {
+          const avatar = await ipcClient.profile.getAvatar()
+          if (cancelled) return
+          setProfileAvatarDataUrl(avatar.ok ? avatar.dataUrl : null)
+        } else {
+          setProfileAvatarDataUrl(null)
+        }
+      } catch {
+        if (!cancelled) {
+          setProfile(null)
+          setProfileAvatarDataUrl(null)
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
     }
   }, [status?.unlocked])
 
@@ -355,7 +402,7 @@ export default function App(): JSX.Element {
   return (
     <HashRouter>
       <Routes>
-        <Route element={<AppShell onLock={handleLock} />}>
+        <Route element={<AppShell onLock={handleLock} profile={profile} profileAvatarDataUrl={profileAvatarDataUrl} />}>
           <Route path="/" element={<Navigate to="/locker" replace />} />
           <Route path="/dashboard" element={<DashboardScreen />} />
           <Route path="/locker" element={<LockerScreen biometric={biometric} onBiometricRefresh={refreshBiometric} />} />
@@ -372,6 +419,10 @@ export default function App(): JSX.Element {
             element={
               <PlaceholderScreen title="Settings" description="Manage account, appearance, security, data, and about information.">
                 <div className="space-y-8">
+                  <section className="space-y-3">
+                    <h2 className="text-sm font-semibold text-text-primary">Account</h2>
+                    <AccountProfileControls onProfileChange={(p) => void handleProfileChange(p)} />
+                  </section>
                   <section className="space-y-3">
                     <h2 className="text-sm font-semibold text-text-primary">Appearance</h2>
                     <AppearanceControls />

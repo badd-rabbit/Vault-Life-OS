@@ -76,7 +76,20 @@ export const IPC_CHANNELS = {
     importCommit: 'csv:importCommit'
   },
   activity: {
-    list: 'activity:list'
+    list: 'activity:list',
+    export: 'activity:export',
+    clear: 'activity:clear'
+  },
+  icons: {
+    getForVaultItem: 'icons:getForVaultItem',
+    clearCache: 'icons:clearCache'
+  },
+  profile: {
+    get: 'profile:get',
+    updateDisplayName: 'profile:updateDisplayName',
+    setAvatar: 'profile:setAvatar',
+    clearAvatar: 'profile:clearAvatar',
+    getAvatar: 'profile:getAvatar'
   },
   settings: {
     get: 'settings:get',

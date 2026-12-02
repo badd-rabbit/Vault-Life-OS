@@ -26,4 +26,5 @@ export interface ActivityLogRepository {
   append(input: CreateAuditEventInput): Promise<AuditEvent>
   listRecent(limit?: number): Promise<AuditEvent[]>
   list(query?: ListAuditEventsQuery): Promise<ListAuditEventsResult>
+  clearAll(): Promise<{ clearedCount: number }>
 }

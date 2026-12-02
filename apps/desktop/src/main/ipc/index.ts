@@ -8,6 +8,8 @@ import { registerSettingsHandlers } from './handlers/settings.handler'
 import { registerFolderHandlers } from './handlers/folder.handler'
 import { registerSearchHandlers } from './handlers/search.handler'
 import { registerActivityHandlers } from './handlers/activity.handler'
+import { registerProfileHandlers } from './handlers/profile.handler'
+import { registerIconsHandlers } from './handlers/icons.handler'
 import { registerTaskHandlers } from './handlers/task.handler'
 import { registerIncomeHandlers } from './handlers/income.handler'
 import { registerCalendarHandlers } from './handlers/calendar.handler'
@@ -25,6 +27,8 @@ import type { IncomeService } from '../services/income/income-service'
 import type { CalendarService } from '../services/calendar/calendar-service'
 import type { PasswordGeneratorService } from '../services/password-generator/password-generator.service'
 import type { CsvImportExportService } from '../services/csv/csv-import-export-service'
+import type { ProfileService } from '../services/profile/profile-service'
+import type { IconService } from '../services/icons/icon-service'
 
 export function registerIpcHandlers(
   ipcMain: IpcMain,
@@ -42,6 +46,8 @@ export function registerIpcHandlers(
     calendar: CalendarService
     generator: PasswordGeneratorService
     csv: CsvImportExportService
+    profile: ProfileService
+    icons: IconService
   }
 ): void {
   registerAppHandlers(ipcMain)
@@ -57,4 +63,6 @@ export function registerIpcHandlers(
   registerGeneratorHandlers(ipcMain, { generator: services.generator, clipboard: services.clipboard, activity: services.activity })
   registerSearchHandlers(ipcMain, services.search)
   registerActivityHandlers(ipcMain, services)
+  registerProfileHandlers(ipcMain, services)
+  registerIconsHandlers(ipcMain, services)
 }
