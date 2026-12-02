@@ -177,12 +177,9 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
   const [showSensitive, setShowSensitive] = useState<Record<string, boolean>>({})
   const [revealed, setRevealed] = useState<Record<string, string>>({})
   const [reauthFor, setReauthFor] = useState<
-    { action: 'reveal' | 'copy'; id: string; fieldKey: string } | { action: 'export' } | { action: 'edit_load'; id: string } | null
+    { action: 'reveal' | 'copy'; id: string; fieldKey: string } | { action: 'edit_load'; id: string } | null
   >(null)
   const [reauthPassword, setReauthPassword] = useState('')
-  const [exportPassphrase, setExportPassphrase] = useState('')
-  const [exportConfirm, setExportConfirm] = useState('')
-  const [exportStatus, setExportStatus] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editForm, setEditForm] = useState<FormState>(defaultForm())
@@ -279,7 +276,6 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
       if (pending.action === 'reveal') await doReveal(pending.id, pending.fieldKey)
       else if (pending.action === 'copy') await doCopy(pending.id, pending.fieldKey)
       else if (pending.action === 'edit_load') await doLoadEdit(pending.id)
-      else await doExport()
     } catch (e) {
       setError(cleanErrorMessage(e))
     }
@@ -545,31 +541,8 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
       if (pending.action === 'reveal') await doReveal(pending.id, pending.fieldKey)
       else if (pending.action === 'copy') await doCopy(pending.id, pending.fieldKey)
       else if (pending.action === 'edit_load') await doLoadEdit(pending.id)
-      else await doExport()
     } catch (e) {
       setError(cleanErrorMessage(e))
-    }
-  }
-
-  async function doExport() {
-    setError(null)
-    setExportStatus(null)
-    try {
-      const res = await ipcClient.backup.export(exportPassphrase, exportConfirm)
-      if (res.ok) {
-        setExportStatus(`Exported encrypted backup: ${res.basename}`)
-        setExportPassphrase('')
-        setExportConfirm('')
-      } else if (res.cancelled) {
-        setExportStatus('Export cancelled.')
-      }
-    } catch (e) {
-      const msg = cleanErrorMessage(e)
-      if (msg.includes('REAUTH_REQUIRED')) openReauth({ action: 'export' })
-      else {
-        setError(msg)
-        setExportStatus(msg)
-      }
     }
   }
 
@@ -784,7 +757,6 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
             <h3 id="reauth-dialog-title" className="font-semibold mb-2">Re-authentication required</h3>
             <p className="text-sm text-text-secondary mb-3">
               Recent re-auth is required before this sensitive action (D-011).
-              {reauthFor.action === 'export' ? ' Export requires confirmation of your identity.' : ''}
               {reauthFor.action === 'edit_load' ? ' Loading item for edit requires confirmation of your identity.' : ''}
             </p>
             <div className="flex gap-2">
@@ -1107,36 +1079,7 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
         </div>
       )}
 
-      <section className="rounded-2xl bg-surface-card border border-border-subtle p-5 max-w-xl">
-        <h2 className="font-semibold mb-2">Encrypted export</h2>
-        <p className="text-xs text-text-muted mb-3">
-          Exports an encrypted backup file (AES-256-GCM + Argon2id). The export passphrase is not your master password and cannot be recovered if lost.
-        </p>
-        <div className="space-y-2">
-          <input
-            type="password"
-            className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
-            placeholder="Export passphrase (min 8 chars)"
-            value={exportPassphrase}
-            onChange={(e) => setExportPassphrase(e.target.value)}
-          />
-          <input
-            type="password"
-            className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
-            placeholder="Confirm export passphrase"
-            value={exportConfirm}
-            onChange={(e) => setExportConfirm(e.target.value)}
-          />
-          <button
-            className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm"
-            onClick={() => void doExport()}
-            disabled={!exportPassphrase || !exportConfirm}
-          >
-            Export encrypted backup
-          </button>
-          {exportStatus && <p className="text-xs text-text-secondary">{exportStatus}</p>}
-        </div>
-      </section>
+
     </div>
   )
 }
