@@ -22,6 +22,8 @@ import {
   csvImportCommitResponseSchema,
   csvImportPreviewResponseSchema,
   csvTemplateResponseSchema,
+  activityListRequestSchema,
+  activityListResponseSchema,
   emptyRequestSchema,
   folderCreateRequestSchema,
   folderCreateResponseSchema,
@@ -104,6 +106,7 @@ import {
   type CsvImportCommitResponse,
   type CsvImportPreviewResponse,
   type CsvTemplateResponse,
+  type ActivityListResponse,
   type FolderListResponse,
   type SettingsGetManyResponse,
   type SettingsGetResponse,
@@ -397,6 +400,13 @@ const vaultApi = {
       const req = csvImportCommitRequestSchema.parse(request)
       const result = await ipcRenderer.invoke(IPC_CHANNELS.csv.importCommit, req)
       return csvImportCommitResponseSchema.parse(result)
+    }
+  },
+  activity: {
+    list: async (request?: unknown): Promise<ActivityListResponse> => {
+      const req = activityListRequestSchema.parse(request)
+      const result = await ipcRenderer.invoke(IPC_CHANNELS.activity.list, req)
+      return activityListResponseSchema.parse(result)
     }
   },
   settings: {

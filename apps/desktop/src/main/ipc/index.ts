@@ -7,6 +7,7 @@ import { registerCsvHandlers } from './handlers/csv.handler'
 import { registerSettingsHandlers } from './handlers/settings.handler'
 import { registerFolderHandlers } from './handlers/folder.handler'
 import { registerSearchHandlers } from './handlers/search.handler'
+import { registerActivityHandlers } from './handlers/activity.handler'
 import { registerTaskHandlers } from './handlers/task.handler'
 import { registerIncomeHandlers } from './handlers/income.handler'
 import { registerCalendarHandlers } from './handlers/calendar.handler'
@@ -55,4 +56,5 @@ export function registerIpcHandlers(
   registerCalendarHandlers(ipcMain, services.calendar)
   registerGeneratorHandlers(ipcMain, { generator: services.generator, clipboard: services.clipboard, activity: services.activity })
   registerSearchHandlers(ipcMain, services.search)
+  registerActivityHandlers(ipcMain, services)
 }

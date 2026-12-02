@@ -75,6 +75,9 @@ export const IPC_CHANNELS = {
     importPreview: 'csv:importPreview',
     importCommit: 'csv:importCommit'
   },
+  activity: {
+    list: 'activity:list'
+  },
   settings: {
     get: 'settings:get',
     getMany: 'settings:getMany',

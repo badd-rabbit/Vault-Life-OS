@@ -17,10 +17,10 @@ describe('P1-T4 lock/sensitive renderer state contract', () => {
     expect(appSource).toMatch(/if \(status && !status\.unlocked\) \{[\s\S]*setPassword\(''\)/)
   })
 
-  it('routes Activity log and Settings placeholders exist', () => {
+  it('routes Activity log screen and Settings placeholder exist', () => {
     expect(appSource).toContain('path="/activity"')
+    expect(appSource).toContain('<ActivityLogScreen />')
     expect(appSource).toContain('path="/settings"')
-    expect(appSource).toContain('title="Activity log"')
     expect(appSource).toContain('title="Settings"')
   })
 })

@@ -1,6 +1,10 @@
 import type { AppDatabase } from '../db/database'
 import { SqliteActivityLogRepository } from '../../repositories/sqlite/activity-log-repository'
-import type { CreateAuditEventInput } from '../../repositories/interfaces/activity-log-repository'
+import type {
+  CreateAuditEventInput,
+  ListAuditEventsQuery,
+  ListAuditEventsResult
+} from '../../repositories/interfaces/activity-log-repository'
 import type { AuditEvent } from '@shared/domain/audit'
 
 const REDACTED_KEYS =
@@ -26,6 +30,15 @@ export class ActivityService {
   async listRecent(limit = 100): Promise<AuditEvent[]> {
     if (!this.repo) return []
     return this.repo.listRecent(limit)
+  }
+
+  async list(query: ListAuditEventsQuery = {}): Promise<ListAuditEventsResult> {
+    if (!this.repo) {
+      const limit = Math.max(1, Math.min(100, Math.floor(query.limit ?? 25)))
+      const offset = Math.max(0, Math.floor(query.offset ?? 0))
+      return { items: [], total: 0, limit, offset }
+    }
+    return this.repo.list(query)
   }
 
   private sanitizeMetadata(metadata: Record<string, string | number | boolean | null>) {

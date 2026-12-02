@@ -10,6 +10,7 @@ import { APP_SETTING_KEYS } from '../domain/settings-registry'
 import { SEARCH_MODULES } from '../domain/search'
 import { taskPayloadSchema, taskPrioritySchema, taskStatusSchema } from '../domain/task-schemas'
 import { incomePayloadSchema, incomeRecordDateSchema } from '../domain/income-schemas'
+import { AUDIT_EVENT_TYPES } from '../domain/audit'
 
 export const emptyRequestSchema = z.void().optional()
 
@@ -562,3 +563,34 @@ export type SettingsGetManyResponse = z.infer<typeof settingsGetManyResponseSche
 export type SettingsSetRequest = z.infer<typeof settingsSetRequestSchema>
 export type SettingsSetResponse = z.infer<typeof settingsSetResponseSchema>
 export type SettingsListResponse = z.infer<typeof settingsListResponseSchema>
+
+export const auditEventTypeSchema = z.enum(AUDIT_EVENT_TYPES)
+export const auditEventResultSchema = z.enum(['success', 'failure'])
+export const auditEventMetadataSchema = z.record(z.union([z.string(), z.number(), z.boolean(), z.null()]))
+
+export const auditEventDtoSchema = z.object({
+  id: z.string().min(1),
+  eventType: auditEventTypeSchema,
+  itemId: z.string().nullable().optional(),
+  itemType: z.string().nullable().optional(),
+  result: auditEventResultSchema,
+  metadata: auditEventMetadataSchema.optional(),
+  createdAt: z.string().min(1)
+})
+export type AuditEventDto = z.infer<typeof auditEventDtoSchema>
+
+export const activityListRequestSchema = z.object({
+  limit: z.number().int().min(1).max(100).optional(),
+  offset: z.number().int().min(0).optional(),
+  eventType: auditEventTypeSchema.optional(),
+  result: auditEventResultSchema.optional()
+}).optional()
+
+export const activityListResponseSchema = z.object({
+  items: z.array(auditEventDtoSchema),
+  total: z.number().int().nonnegative(),
+  limit: z.number().int().min(1).max(100),
+  offset: z.number().int().min(0)
+})
+export type ActivityListRequest = z.infer<typeof activityListRequestSchema>
+export type ActivityListResponse = z.infer<typeof activityListResponseSchema>

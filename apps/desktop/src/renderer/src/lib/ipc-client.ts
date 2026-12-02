@@ -10,6 +10,7 @@ import type {
   CsvImportCommitResponse,
   CsvImportPreviewResponse,
   CsvTemplateResponse,
+  ActivityListResponse,
   FolderDto,
   FolderListResponse,
   SearchQueryResponse,
@@ -166,6 +167,14 @@ export const ipcClient = {
     importPreview: (): Promise<CsvImportPreviewResponse> => window.vaultApi.csv.importPreview(),
     importCommit: (importId: string): Promise<CsvImportCommitResponse> =>
       window.vaultApi.csv.importCommit({ importId })
+  },
+  activity: {
+    list: (request?: {
+      limit?: number
+      offset?: number
+      eventType?: string
+      result?: 'success' | 'failure'
+    }): Promise<ActivityListResponse> => window.vaultApi.activity.list(request)
   },
   settings: {
     get: (key: string): Promise<SettingsGetResponse> => window.vaultApi.settings.get({ key }),

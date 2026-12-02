@@ -25,6 +25,9 @@ const CalendarScreen = lazy(() => import('./features/calendar/CalendarScreen').t
 const PasswordGeneratorScreen = lazy(() =>
   import('./features/generator/PasswordGeneratorScreen').then((m) => ({ default: m.PasswordGeneratorScreen }))
 )
+const ActivityLogScreen = lazy(() =>
+  import('./features/activity/ActivityLogScreen').then((m) => ({ default: m.ActivityLogScreen }))
+)
 const PlaceholderScreen = lazy(() =>
   import('./features/placeholders/PlaceholderScreen').then((m) => ({ default: m.PlaceholderScreen }))
 )
@@ -363,7 +366,7 @@ export default function App(): JSX.Element {
           <Route path="/folders" element={<FoldersScreen />} />
           <Route path="/favorites" element={<FavoritesScreen />} />
           <Route path="/generator" element={<PasswordGeneratorScreen />} />
-          <Route path="/activity" element={<PlaceholderScreen title="Activity log" description="Review important actions inside the app with safe metadata." />} />
+          <Route path="/activity" element={<ActivityLogScreen />} />
           <Route
             path="/settings"
             element={
