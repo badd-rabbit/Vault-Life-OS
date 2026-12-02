@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { getActivityLabel, getActivityEventTypeLabel } from '../../src/renderer/src/features/activity/activity-labels'
+import {
+  getActivityEventIcon,
+  getActivityEventTypeLabel,
+  getActivityItemIcon,
+  getActivityItemLabel,
+  getActivityLabel
+} from '../../src/renderer/src/features/activity/activity-labels'
 import type { AuditEventDto } from '../../src/shared/ipc/contracts'
 
 function ev(overrides: Partial<AuditEventDto>): AuditEventDto {
@@ -66,5 +72,40 @@ describe('activity labels (P8-T2 / D-025)', () => {
     expect(label.primary).not.toContain('super.secret.path')
     expect(label.primary).not.toContain('hunter2')
     expect(JSON.stringify(label)).not.toContain('hunter2')
+  })
+})
+
+describe('activity icons and safe item labels (P8-T3 / D-025)', () => {
+  it('maps known item types to readable safe labels', () => {
+    expect(getActivityItemLabel(ev({ eventType: 'create', itemType: 'password' }))).toBe('Password')
+    expect(getActivityItemLabel(ev({ eventType: 'create', itemType: 'secure_note' }))).toBe('Secure note')
+    expect(getActivityItemLabel(ev({ eventType: 'create', itemType: 'payment_card' }))).toBe('Payment card')
+    expect(getActivityItemLabel(ev({ eventType: 'create', itemType: 'identity' }))).toBe('Identity')
+    expect(getActivityItemLabel(ev({ eventType: 'create', itemType: 'folder:notes' }))).toBe('Notes folder')
+    expect(getActivityItemLabel(ev({ eventType: 'create', itemType: 'task' }))).toBe('Task')
+    expect(getActivityItemLabel(ev({ eventType: 'create', itemType: 'income' }))).toBe('Income record')
+  })
+
+  it('falls back to safe module labels for module-level events', () => {
+    expect(getActivityItemLabel(ev({ eventType: 'export', result: 'success', metadata: { encrypted: true } }))).toBe('Encrypted backup')
+    expect(getActivityItemLabel(ev({ eventType: 'import', result: 'success', metadata: { phase: 'commit' } }))).toBe('CSV import')
+    expect(getActivityItemLabel(ev({ eventType: 'recovery', result: 'success', metadata: { action: 'use' } }))).toBe('Recovery')
+    expect(getActivityItemLabel(ev({ eventType: 'settings', result: 'success', metadata: { action: 'set' } }))).toBe('Settings')
+    expect(getActivityItemLabel(ev({ eventType: 'lock', result: 'success' }))).toBe('Vault')
+  })
+
+  it('does not echo unknown raw itemType as trusted label (D-025 safe fallback)', () => {
+    const label = getActivityItemLabel(ev({ eventType: 'create', itemType: 'secret_internal_type' }))
+    expect(label).toBeNull()
+  })
+
+  it('returns icon components for event and item mappings', () => {
+    const EventIcon = getActivityEventIcon('create')
+    const ItemIcon = getActivityItemIcon(ev({ eventType: 'create', itemType: 'password' }))
+    expect(EventIcon).toBeDefined()
+    expect(ItemIcon).toBeDefined()
+    // lucide-react icons are renderable components (functions/forwardRef objects)
+    expect(['function', 'object']).toContain(typeof EventIcon)
+    expect(['function', 'object']).toContain(typeof ItemIcon)
   })
 })

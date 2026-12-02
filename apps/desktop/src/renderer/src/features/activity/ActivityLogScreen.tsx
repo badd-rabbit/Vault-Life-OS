@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { AUDIT_EVENT_TYPES, type AuditEventType } from '@shared/domain/audit'
 import type { ActivityListResponse, AuditEventDto } from '@shared/ipc/contracts'
 import { ipcClient } from '../../lib/ipc-client'
-import { getActivityEventTypeLabel, getActivityLabel } from './activity-labels'
+import {
+  getActivityEventIcon,
+  getActivityEventTypeLabel,
+  getActivityItemIcon,
+  getActivityItemLabel,
+  getActivityLabel
+} from './activity-labels'
 
 const PAGE_SIZE = 25
 
@@ -172,12 +178,21 @@ export function ActivityLogScreen(): JSX.Element {
             <tbody>
               {items.map((event) => {
                 const label = getActivityLabel(event)
+                const EventIcon = getActivityEventIcon(event.eventType)
+                const ItemIcon = getActivityItemIcon(event)
+                const itemLabel = getActivityItemLabel(event)
+                const shortId = event.itemId ? `${event.itemId.slice(0, 8)}…` : null
                 return (
                 <tr key={event.id} className="border-t border-border-subtle align-top">
                   <td className="px-3 py-2 text-text-secondary whitespace-nowrap">{formatTimestamp(event.createdAt)}</td>
                   <td className="px-3 py-2 text-text-primary">
-                    <div>{label.primary}</div>
-                    {label.secondary && <div className="text-xs text-text-muted mt-0.5">{label.secondary}</div>}
+                    <div className="flex items-start gap-2">
+                      <EventIcon className="h-4 w-4 mt-0.5 text-text-muted shrink-0" aria-hidden="true" />
+                      <div className="min-w-0">
+                        <div>{label.primary}</div>
+                        {label.secondary && <div className="text-xs text-text-muted mt-0.5">{label.secondary}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td className="px-3 py-2">
                     <span
@@ -189,15 +204,17 @@ export function ActivityLogScreen(): JSX.Element {
                   </td>
                   <td className="px-3 py-2 text-text-secondary min-w-64">
                     <div className="space-y-1">
-                      {(event.itemType || event.itemId) && (
-                        <div className="text-xs">
-                          {event.itemType && <span>{event.itemType}</span>}
-                          {event.itemType && event.itemId && <span className="text-text-muted"> · </span>}
-                          {event.itemId && <span className="text-text-muted font-mono break-all">{event.itemId}</span>}
+                      {(itemLabel || shortId) && (
+                        <div className="flex items-center gap-2 text-xs">
+                          <ItemIcon className="h-3.5 w-3.5 text-text-muted shrink-0" aria-hidden="true" />
+                          <span className="text-text-secondary">
+                            {itemLabel ?? 'Item'}
+                            {shortId && <span className="text-text-muted font-mono"> · {shortId}</span>}
+                          </span>
                         </div>
                       )}
                       <MetadataDetails metadata={event.metadata} />
-                      {!event.itemType && !event.itemId && !event.metadata && (
+                      {!itemLabel && !shortId && !event.metadata && (
                         <span className="text-xs text-text-muted">No details</span>
                       )}
                     </div>

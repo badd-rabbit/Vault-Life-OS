@@ -1,5 +1,30 @@
 import type { AuditEventType } from '@shared/domain/audit'
 import type { AuditEventDto } from '@shared/ipc/contracts'
+import type { LucideIcon } from 'lucide-react'
+import {
+  ArrowRightLeft,
+  Banknote,
+  CheckSquare,
+  Copy,
+  CreditCard,
+  Download,
+  Eraser,
+  Eye,
+  FileText,
+  Folder,
+  KeyRound,
+  Lock,
+  Pencil,
+  PlusCircle,
+  Settings,
+  ShieldCheck,
+  Star,
+  Trash2,
+  Unlock,
+  Upload,
+  User,
+  UserCircle
+} from 'lucide-react'
 
 export interface ActivityLabel {
   primary: string
@@ -60,6 +85,143 @@ function formatResultSuffix(result: AuditEventDto['result']): string {
 
 export function getActivityEventTypeLabel(eventType: AuditEventType): string {
   return EVENT_TYPE_LABELS[eventType] ?? humanizeToken(String(eventType))
+}
+
+const EVENT_TYPE_ICONS: Record<AuditEventType, LucideIcon> = {
+  unlock: Unlock,
+  lock: Lock,
+  reauth: ShieldCheck,
+  reveal: Eye,
+  copy: Copy,
+  create: PlusCircle,
+  update: Pencil,
+  delete: Trash2,
+  export: Download,
+  recovery: KeyRound,
+  settings: Settings,
+  favorite: Star,
+  move: ArrowRightLeft,
+  clear: Eraser,
+  import: Upload
+}
+
+export function getActivityEventIcon(eventType: AuditEventType): LucideIcon {
+  return EVENT_TYPE_ICONS[eventType] ?? Settings
+}
+
+const KNOWN_ITEM_TYPE_LABELS: Record<string, string> = {
+  password: 'Password',
+  password_login: 'Password',
+  login: 'Password',
+  secure_note: 'Secure note',
+  note: 'Secure note',
+  notes: 'Secure note',
+  payment_card: 'Payment card',
+  card: 'Payment card',
+  identity: 'Identity',
+  task: 'Task',
+  tasks: 'Task',
+  income: 'Income record',
+  income_record: 'Income record',
+  profile: 'Profile',
+  user_profile: 'Profile',
+  folder: 'Folder',
+  'folder:notes': 'Notes folder',
+  'folder:tasks': 'Tasks folder',
+  'folder:income': 'Income folder',
+  'folder:passwords': 'Passwords folder'
+}
+
+function normalizeItemTypeKey(itemType: string): string {
+  return itemType.trim().toLowerCase()
+}
+
+export function getActivityItemLabel(event: AuditEventDto): string | null {
+  const metadata = event.metadata ?? {}
+  const entity = asString(metadata.entity)
+  const kind = asString(metadata.kind)
+
+  if (event.itemType) {
+    const key = normalizeItemTypeKey(event.itemType)
+    const known = KNOWN_ITEM_TYPE_LABELS[key]
+    if (known) return known
+
+    if (key.startsWith('folder:')) {
+      const folderKind = key.slice('folder:'.length)
+      if (folderKind === 'notes') return 'Notes folder'
+      if (folderKind === 'tasks') return 'Tasks folder'
+      if (folderKind === 'income') return 'Income folder'
+      if (folderKind === 'passwords') return 'Passwords folder'
+      return 'Folder'
+    }
+  }
+
+  if (entity === 'folder') {
+    if (kind === 'notes') return 'Notes folder'
+    if (kind === 'tasks') return 'Tasks folder'
+    if (kind === 'income') return 'Income folder'
+    if (kind === 'passwords') return 'Passwords folder'
+    return 'Folder'
+  }
+  if (entity === 'profile') return 'Profile'
+  if (entity === 'task') return 'Task'
+  if (entity === 'income') return 'Income record'
+
+  // Event-level safe module fallbacks (no secret values)
+  if (event.eventType === 'export' || event.eventType === 'import') {
+    const format = asString(metadata.format)
+    if (event.eventType === 'export' && format === 'csv_plaintext') return 'CSV export'
+    if (event.eventType === 'export') return 'Encrypted backup'
+    if (event.eventType === 'import') return 'CSV import'
+  }
+  if (event.eventType === 'recovery') return 'Recovery'
+  if (event.eventType === 'settings') return 'Settings'
+  if (event.eventType === 'unlock' || event.eventType === 'lock' || event.eventType === 'reauth') return 'Vault'
+
+  return null
+}
+
+const KNOWN_ITEM_TYPE_ICONS: Record<string, LucideIcon> = {
+  password: KeyRound,
+  password_login: KeyRound,
+  login: KeyRound,
+  secure_note: FileText,
+  note: FileText,
+  notes: FileText,
+  payment_card: CreditCard,
+  card: CreditCard,
+  identity: User,
+  task: CheckSquare,
+  tasks: CheckSquare,
+  income: Banknote,
+  income_record: Banknote,
+  profile: UserCircle,
+  user_profile: UserCircle,
+  folder: Folder,
+  'folder:notes': Folder,
+  'folder:tasks': Folder,
+  'folder:income': Folder,
+  'folder:passwords': Folder
+}
+
+export function getActivityItemIcon(event: AuditEventDto): LucideIcon {
+  const metadata = event.metadata ?? {}
+  const entity = asString(metadata.entity)
+
+  if (event.itemType) {
+    const key = normalizeItemTypeKey(event.itemType)
+    const known = KNOWN_ITEM_TYPE_ICONS[key]
+    if (known) return known
+    if (key.startsWith('folder:')) return Folder
+  }
+
+  if (entity === 'folder') return Folder
+  if (entity === 'profile') return UserCircle
+  if (entity === 'task') return CheckSquare
+  if (entity === 'income') return Banknote
+
+  // Fallback to event icon for module-level events
+  return getActivityEventIcon(event.eventType)
 }
 
 export function getActivityLabel(event: AuditEventDto): ActivityLabel {
