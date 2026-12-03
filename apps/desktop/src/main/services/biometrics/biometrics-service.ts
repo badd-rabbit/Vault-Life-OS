@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { BiometricCapability, BiometricEnrollmentStatus, BiometricPlatform } from './types'
+import { getWindowsHelloAvailability } from './windows-hello'
 
 export interface BiometricDeps {
   platform: NodeJS.Platform
@@ -73,13 +74,38 @@ export class BiometricsService {
     return { supported: false, platform, reason: 'Biometric unlock is not supported.' }
   }
 
-  getEnrollmentStatus(): BiometricEnrollmentStatus {
+  async getEnrollmentStatus(): Promise<BiometricEnrollmentStatus> {
     const capability = this.getCapability()
+    let supported = capability.supported
+    let reason = capability.reason
+
+    if (capability.platform === 'windows' && supported) {
+      const availability = await getWindowsHelloAvailability()
+      if (availability === 'Available') {
+        // supported stays true
+      } else if (availability === 'NotConfiguredForUser') {
+        supported = false
+        reason = 'Windows Hello is not configured for this user.'
+      } else if (availability === 'DeviceNotPresent') {
+        supported = false
+        reason = 'Windows Hello is not available on this device.'
+      } else if (availability === 'DisabledByPolicy') {
+        supported = false
+        reason = 'Windows Hello is disabled by policy.'
+      } else if (availability === 'DeviceBusy') {
+        // Keep supported; prompt may succeed after retry.
+        reason = 'Windows Hello device is busy. Try again.'
+      } else {
+        // Unknown/check failed - be lenient so user can attempt prompt; actual prompt will report clear error.
+        reason = 'Windows Hello availability could not be confirmed. You can still try biometric unlock.'
+      }
+    }
+
     return {
-      supported: capability.supported,
+      supported,
       enrolled: this.isEnrolled(),
       platform: capability.platform,
-      reason: capability.reason
+      reason
     }
   }
 
@@ -87,7 +113,7 @@ export class BiometricsService {
     return fs.existsSync(this.keyPath)
   }
 
-  enroll(vek: Buffer): void {
+  async enroll(vek: Buffer): Promise<void> {
     const capability = this.getCapability()
     if (!capability.supported) {
       throw new Error(capability.reason || 'Biometric unlock is not supported')
@@ -95,6 +121,8 @@ export class BiometricsService {
     if (!vek || vek.length !== 32) {
       throw new Error('Invalid vault key')
     }
+
+    await this.prompt('Confirm your identity to enable biometrics')
 
     const encrypted = this.deps.encryptString(vek.toString('base64'))
     const now = new Date().toISOString()

@@ -2,7 +2,14 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../../src/main/services/biometrics/windows-hello', () => ({
+  getWindowsHelloAvailability: vi.fn(async () => 'Available'),
+  promptWindowsHello: vi.fn(async () => {})
+}))
+
 import { BiometricsService, type BiometricDeps } from '../../src/main/services/biometrics/biometrics-service'
+import { getWindowsHelloAvailability } from '../../src/main/services/biometrics/windows-hello'
 
 const tempDirs: string[] = []
 
@@ -66,27 +73,74 @@ describe('BiometricsService', () => {
     const svc = new BiometricsService({ keyPath, deps: makeDeps({ promptTouchID }) })
     const vek = Buffer.alloc(32, 7)
 
-    svc.enroll(vek)
+    await svc.enroll(vek)
     expect(svc.isEnrolled()).toBe(true)
-    expect(svc.getEnrollmentStatus().enrolled).toBe(true)
+    expect((await svc.getEnrollmentStatus()).enrolled).toBe(true)
 
     const unlocked = await svc.unlockVekWithBiometric('Unlock')
     expect(promptTouchID).toHaveBeenCalledWith('Unlock')
     expect(unlocked.equals(vek)).toBe(true)
   })
 
-  it('disable removes enrolled key material', () => {
+  it('disable removes enrolled key material', async () => {
     const keyPath = makeKeyPath()
     const svc = new BiometricsService({ keyPath, deps: makeDeps() })
-    svc.enroll(Buffer.alloc(32, 1))
+    await svc.enroll(Buffer.alloc(32, 1))
     expect(svc.isEnrolled()).toBe(true)
     svc.disable()
     expect(svc.isEnrolled()).toBe(false)
     expect(fs.existsSync(keyPath)).toBe(false)
   })
 
-  it('does not enroll when unsupported', () => {
+  it('does not enroll when unsupported', async () => {
     const svc = new BiometricsService({ keyPath: makeKeyPath(), deps: makeDeps({ platform: 'linux' }) })
-    expect(() => svc.enroll(Buffer.alloc(32, 1))).toThrow(/not supported/i)
+    await expect(svc.enroll(Buffer.alloc(32, 1))).rejects.toThrow(/not supported/i)
+  })
+
+  it('reports Windows supported when Hello is available and prompt wired', async () => {
+    vi.mocked(getWindowsHelloAvailability).mockResolvedValue('Available')
+    const svc = new BiometricsService({
+      keyPath: makeKeyPath(),
+      deps: makeDeps({ platform: 'win32', canPromptTouchID: undefined, promptTouchID: vi.fn(async () => {}) })
+    })
+    const status = await svc.getEnrollmentStatus()
+    expect(status.supported).toBe(true)
+    expect(status.platform).toBe('windows')
+  })
+
+  it('reports Windows unsupported when Hello is not configured', async () => {
+    vi.mocked(getWindowsHelloAvailability).mockResolvedValue('NotConfiguredForUser')
+    const svc = new BiometricsService({
+      keyPath: makeKeyPath(),
+      deps: makeDeps({ platform: 'win32', canPromptTouchID: undefined, promptTouchID: vi.fn(async () => {}) })
+    })
+    const status = await svc.getEnrollmentStatus()
+    expect(status.supported).toBe(false)
+    expect(status.reason).toMatch(/not configured/i)
+  })
+
+  it('keeps Windows biometric attemptable when availability check is unknown', async () => {
+    vi.mocked(getWindowsHelloAvailability).mockResolvedValue('Unknown')
+    const svc = new BiometricsService({
+      keyPath: makeKeyPath(),
+      deps: makeDeps({ platform: 'win32', canPromptTouchID: undefined, promptTouchID: vi.fn(async () => {}) })
+    })
+    const status = await svc.getEnrollmentStatus()
+    expect(status.supported).toBe(true)
+    expect(status.reason).toMatch(/could not be confirmed/i)
+  })
+
+  it('uses Windows Hello prompt when configured on win32', async () => {
+    vi.mocked(getWindowsHelloAvailability).mockResolvedValue('Available')
+    const prompt = vi.fn(async () => {})
+    const svc = new BiometricsService({
+      keyPath: makeKeyPath(),
+      deps: makeDeps({ platform: 'win32', canPromptTouchID: undefined, promptTouchID: prompt })
+    })
+    const vek = Buffer.alloc(32, 3)
+    await svc.enroll(vek)
+    const unlocked = await svc.unlockVekWithBiometric('Unlock')
+    expect(prompt).toHaveBeenCalledWith('Unlock')
+    expect(unlocked.equals(vek)).toBe(true)
   })
 })

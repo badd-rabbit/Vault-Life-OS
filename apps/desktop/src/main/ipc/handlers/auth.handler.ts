@@ -71,7 +71,7 @@ export function registerAuthHandlers(ipcMain: IpcMain, auth: AuthService): void 
   })
   handleValidated(ipcMain, IPC_CHANNELS.auth.biometricStatus, emptyRequestSchema, authBiometricStatusResponseSchema, async () => auth.getBiometricStatus())
   handleValidated(ipcMain, IPC_CHANNELS.auth.biometricEnroll, emptyRequestSchema, authOkResponseSchema, async () => {
-    auth.enrollBiometric()
+    await auth.enrollBiometric()
     return { ok: true }
   })
   handleValidated(ipcMain, IPC_CHANNELS.auth.biometricDisable, emptyRequestSchema, authOkResponseSchema, async () => {

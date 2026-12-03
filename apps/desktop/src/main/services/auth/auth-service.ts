@@ -244,18 +244,18 @@ export class AuthService {
     void this.activity?.append({ eventType: 'reauth', result: 'success', metadata: { method: 'biometric' } })
   }
 
-  getBiometricStatus() {
+  async getBiometricStatus() {
     if (!this.biometrics) {
       return { supported: false, enrolled: false, platform: 'unknown' as const, reason: 'Biometric service unavailable' }
     }
     return this.biometrics.getEnrollmentStatus()
   }
 
-  enrollBiometric(): void {
+  async enrollBiometric(): Promise<void> {
     if (!this.isUnlocked() || !this.vek) throw new Error('Vault is locked')
     if (!this.biometrics) throw new Error('Biometric service unavailable')
     try {
-      this.biometrics.enroll(this.vek)
+      await this.biometrics.enroll(this.vek)
       void this.activity?.append({ eventType: 'settings', result: 'success', metadata: { action: 'biometric_enroll' } })
     } catch (e) {
       void this.activity?.append({ eventType: 'settings', result: 'failure', metadata: { action: 'biometric_enroll' } })

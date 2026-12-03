@@ -52,7 +52,7 @@ describe('AuthService biometrics (D-010/D-016)', () => {
     const auth = new AuthService({ ...paths, biometrics })
     auth.setup({ masterPassword: 'correct horse battery staple', kdfOverrides: fastKdf })
 
-    auth.enrollBiometric()
+    await auth.enrollBiometric()
     expect(biometrics.isEnrolled()).toBe(true)
     auth.lock()
     expect(auth.isUnlocked()).toBe(false)
@@ -69,7 +69,7 @@ describe('AuthService biometrics (D-010/D-016)', () => {
     const biometrics = new BiometricsService({ keyPath: paths.biometricKeyPath, deps: makeBioDeps() })
     const auth = new AuthService({ ...paths, biometrics, reauthWindowMs: 60_000 })
     auth.setup({ masterPassword: 'correct horse battery staple', kdfOverrides: fastKdf })
-    auth.enrollBiometric()
+    await auth.enrollBiometric()
 
     vi.setSystemTime(new Date('2026-11-27T00:02:00Z'))
     expect(auth.hasRecentReauth()).toBe(false)
@@ -84,17 +84,17 @@ describe('AuthService biometrics (D-010/D-016)', () => {
     const biometrics = new BiometricsService({ keyPath: paths.biometricKeyPath, deps: makeBioDeps() })
     const auth = new AuthService({ ...paths, biometrics })
     auth.setup({ masterPassword: 'correct horse battery staple', kdfOverrides: fastKdf })
-    auth.enrollBiometric()
+    await auth.enrollBiometric()
     auth.disableBiometric()
     auth.lock()
     await expect(auth.unlockWithBiometric()).rejects.toThrow(/not enrolled/i)
   })
 
-  it('reports linux unsupported status', () => {
+  it('reports linux unsupported status', async () => {
     const paths = makePaths()
     const biometrics = new BiometricsService({ keyPath: paths.biometricKeyPath, deps: makeBioDeps({ platform: 'linux' }) })
     const auth = new AuthService({ ...paths, biometrics })
-    const status = auth.getBiometricStatus()
+    const status = await auth.getBiometricStatus()
     expect(status.supported).toBe(false)
     expect(status.platform).toBe('linux')
   })
@@ -105,7 +105,7 @@ describe('AuthService biometrics (D-010/D-016)', () => {
     const activity = new ActivityService()
     const auth = new AuthService({ ...paths, biometrics, activity })
     auth.setup({ masterPassword: 'correct horse battery staple', kdfOverrides: fastKdf })
-    auth.enrollBiometric()
+    await auth.enrollBiometric()
     auth.disableBiometric()
     const events = await activity.listRecent(20)
     const settings = events.filter((e) => e.eventType === 'settings')

@@ -37,9 +37,9 @@ export function BiometricScanPrompt({
           aria-hidden="true"
         >
           {isScanning && (
-            <span className="absolute inset-0 rounded-full border-2 border-accent-primary/40 animate-ping motion-reduce:animate-none" />
+            <span className="absolute inset-0 rounded-full border-2 border-accent-primary/40 animate-[ping_2.2s_ease-in-out_infinite] motion-reduce:animate-none" />
           )}
-          {isSuccess ? <CheckCircle2 size={28} /> : isError ? <XCircle size={28} /> : <Fingerprint size={28} className={isScanning ? 'animate-pulse motion-reduce:animate-none' : ''} />}
+          {isSuccess ? <CheckCircle2 size={28} /> : isError ? <XCircle size={28} /> : <Fingerprint size={28} className={isScanning ? 'animate-[pulse_2s_ease-in-out_infinite] motion-reduce:animate-none' : ''} />}
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-sm font-medium text-text-primary">{label}</div>

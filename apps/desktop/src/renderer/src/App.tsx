@@ -1,5 +1,6 @@
 import { lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { ShieldCheck, Unlock } from 'lucide-react'
+import { Unlock } from 'lucide-react'
+import appIcon from './assets/app-icon.png'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './app/AppShell'
 import { AppearanceControls } from './components/theme/AppearanceControls'
@@ -341,186 +342,189 @@ export default function App(): JSX.Element {
     if (!biometric?.supported || !biometric?.enrolled) return
     if (autoBiometricPromptedRef.current) return
     autoBiometricPromptedRef.current = true
-    void handleUnlockBiometric(true)
+    const t = window.setTimeout(() => {
+      void handleUnlockBiometric(true)
+    }, 900)
+    return () => window.clearTimeout(t)
   }, [canUseVault, postSetupBiometricPending, status?.initialized, biometric?.supported, biometric?.enrolled, handleUnlockBiometric])
 
   if (!canUseVault || postSetupBiometricPending) {
     return (
-      <div className="min-h-screen bg-surface-bg text-text-primary">
+      <div className="min-h-screen bg-surface-bg text-text-primary flex items-center justify-center p-6">
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <main id="main-content" tabIndex={-1} className="p-6 focus:outline-none">
-          <div className="mx-auto max-w-6xl space-y-6">
-            <header className="rounded-2xl bg-surface-card border border-border-subtle p-6 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-surface-elevated p-3 text-accent-primary">
-                  <ShieldCheck size={28} aria-hidden="true" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-semibold">Vault Life OS</h1>
-                  <p className="text-text-secondary text-sm">Local-first encrypted vault</p>
-                </div>
+        <main id="main-content" tabIndex={-1} className="w-full max-w-md focus:outline-none">
+          <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 shadow-sm">
+            <header className="mb-6 flex items-center gap-3">
+              <div className="rounded-xl bg-surface-elevated p-2">
+                <img src={appIcon} alt="" aria-hidden="true" className="h-10 w-10 rounded-lg" draggable={false} />
+              </div>
+              <div>
+                <h1 className="text-2xl font-semibold">Vault Life OS</h1>
+                <p className="text-text-secondary text-sm">Local-first encrypted vault</p>
               </div>
             </header>
 
-          {error && <div className="rounded-lg border border-status-danger/30 bg-red-50 p-3 text-sm text-status-danger">{error}</div>}
+            {error && <div className="mb-4 rounded-lg border border-status-danger/30 bg-red-50 p-3 text-sm text-status-danger">{error}</div>}
 
-          <section className="rounded-2xl bg-surface-card border border-border-subtle p-6 max-w-xl">
-            <h2 className="text-lg font-semibold mb-2 flex items-center gap-2">
-              <Unlock size={18} /> {postSetupBiometricPending ? 'Enable biometric unlock (optional)' : authTitle}
-            </h2>
-            <p className="text-sm text-text-secondary mb-4">
-              {postSetupBiometricPending
-                ? 'Your vault is ready. You can enable biometric unlock now, or skip and continue with your master password.'
-                : 'Master password is never stored.'}
-            </p>
+            <section>
+              <h2 className="text-lg font-semibold mb-2 flex items-center gap-2">
+                <Unlock size={18} /> {postSetupBiometricPending ? 'Enable biometric unlock (optional)' : authTitle}
+              </h2>
+              <p className="text-sm text-text-secondary mb-4">
+                {postSetupBiometricPending
+                  ? 'Your vault is ready. You can enable biometric unlock now, or skip and continue with your master password.'
+                  : 'Master password is never stored.'}
+              </p>
 
-            {postSetupBiometricPending ? (
-              <div className="space-y-4">
-                <BiometricScanPrompt
-                  state={biometricScanState === 'idle' ? 'idle' : biometricScanState}
-                  label="Biometric setup"
-                  errorMessage={biometricScanError}
-                  onRetry={biometricScanState === 'error' ? () => void handlePostSetupBiometricEnable() : undefined}
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm disabled:opacity-50"
-                    onClick={() => void handlePostSetupBiometricEnable()}
-                    disabled={biometricScanState === 'scanning'}
-                  >
-                    {biometricScanState === 'scanning' ? 'Waiting for biometrics…' : 'Enable biometrics'}
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-lg border border-border-subtle px-4 py-2 text-sm"
-                    onClick={handlePostSetupBiometricSkip}
-                    disabled={biometricScanState === 'scanning'}
-                  >
-                    Skip for now
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <input
-                  type="password"
-                  className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2"
-                  placeholder="Master password"
-                  value={password}
-                  autoFocus
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void handleSetupOrUnlock()
-                  }}
-                />
-                <button className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm" onClick={() => void handleSetupOrUnlock()}>
-                  {!status?.initialized ? 'Create Vault' : 'Unlock'}
-                </button>
-
-                {status?.initialized && biometric?.supported && biometric?.enrolled && (
+              {postSetupBiometricPending ? (
+                <div className="space-y-4">
                   <BiometricScanPrompt
-                    state={biometricScanState}
-                    label="Fingerprint unlock"
+                    state={biometricScanState === 'idle' ? 'idle' : biometricScanState}
+                    label="Biometric setup"
                     errorMessage={biometricScanError}
-                    onRetry={() => {
-                      autoBiometricPromptedRef.current = true
-                      void handleUnlockBiometric(true)
-                    }}
+                    onRetry={biometricScanState === 'error' ? () => void handlePostSetupBiometricEnable() : undefined}
                   />
-                )}
-
-                {status?.initialized && biometric?.supported && biometric?.enrolled && biometricScanState === 'idle' && (
-                  <button className="rounded-lg border border-border-subtle px-4 py-2 text-sm" onClick={() => void handleUnlockBiometric(true)}>
-                    Unlock with biometrics
-                  </button>
-                )}
-
-                {status?.initialized && biometric && !biometric.supported && biometric.reason && (
-                  <p className="text-xs text-text-muted">{biometric.reason}</p>
-                )}
-
-                {status?.initialized && recoveryConfigured && (
-                  <div className="pt-2 border-t border-border-subtle">
-                    {!showRecovery ? (
-                      <button
-                        type="button"
-                        className="text-sm text-accent-primary hover:underline"
-                        onClick={() => {
-                          setShowRecovery(true)
-                          setError(null)
-                        }}
-                      >
-                        Forgot master password? Use recovery code
-                      </button>
-                    ) : (
-                      <div className="space-y-3">
-                        <p className="text-sm font-medium text-text-primary">Recover vault access</p>
-                        <p className="text-xs text-text-muted">
-                          Enter your recovery code and set a new master password. This will invalidate the used recovery code.
-                        </p>
-                        <input
-                          type="text"
-                          className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 font-mono text-sm"
-                          placeholder="Recovery code"
-                          value={recoveryCode}
-                          onChange={(e) => setRecoveryCode(e.target.value)}
-                          autoComplete="off"
-                        />
-                        <input
-                          type="password"
-                          className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
-                          placeholder="New master password"
-                          value={newMasterPassword}
-                          onChange={(e) => setNewMasterPassword(e.target.value)}
-                          autoComplete="new-password"
-                        />
-                        <input
-                          type="password"
-                          className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
-                          placeholder="Confirm new master password"
-                          value={confirmNewMasterPassword}
-                          onChange={(e) => setConfirmNewMasterPassword(e.target.value)}
-                          autoComplete="new-password"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') void handleRecoveryUse()
-                          }}
-                        />
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm disabled:opacity-50"
-                            onClick={() => void handleRecoveryUse()}
-                            disabled={recoveryBusy}
-                          >
-                            {recoveryBusy ? 'Recovering...' : 'Recover and unlock'}
-                          </button>
-                          <button
-                            type="button"
-                            className="rounded-lg border border-border-subtle px-4 py-2 text-sm"
-                            onClick={() => {
-                              setShowRecovery(false)
-                              setRecoveryCode('')
-                              setNewMasterPassword('')
-                              setConfirmNewMasterPassword('')
-                              setError(null)
-                            }}
-                            disabled={recoveryBusy}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm disabled:opacity-50"
+                      onClick={() => void handlePostSetupBiometricEnable()}
+                      disabled={biometricScanState === 'scanning'}
+                    >
+                      {biometricScanState === 'scanning' ? 'Waiting for biometrics…' : 'Enable biometrics'}
+                    </button>
+                    <button
+                      type="button"
+                      className="rounded-lg border border-border-subtle px-4 py-2 text-sm"
+                      onClick={handlePostSetupBiometricSkip}
+                      disabled={biometricScanState === 'scanning'}
+                    >
+                      Skip for now
+                    </button>
                   </div>
-                )}
-              </div>
-            )}
-          </section>
-        </div>
-      </main>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="relative">
+                    <input
+                      type="password"
+                      className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 pr-32"
+                      placeholder="Master password"
+                      value={password}
+                      autoFocus
+                      onChange={(e) => setPassword(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleSetupOrUnlock()
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-accent-primary text-white px-3 py-1.5 text-sm"
+                      onClick={() => void handleSetupOrUnlock()}
+                    >
+                      {!status?.initialized ? 'Create Vault' : 'Unlock'}
+                    </button>
+                  </div>
+
+                  {status?.initialized && biometric?.supported && biometric?.enrolled && (
+                    <BiometricScanPrompt
+                      state={biometricScanState}
+                      label="Fingerprint unlock"
+                      errorMessage={biometricScanError}
+                    />
+                  )}
+
+                  {status?.initialized && biometric?.supported && biometric?.enrolled && (biometricScanState === 'idle' || biometricScanState === 'error') && (
+                    <button className="w-full rounded-lg border border-border-subtle px-4 py-2 text-sm" onClick={() => void handleUnlockBiometric(true)}>
+                      Unlock with biometrics
+                    </button>
+                  )}
+
+                  {status?.initialized && biometric?.reason && !/availability could not be confirmed/i.test(biometric.reason) && (
+                    <p className="text-xs text-text-muted">{biometric.reason}</p>
+                  )}
+
+                  {status?.initialized && recoveryConfigured && (
+                    <div className="pt-2 border-t border-border-subtle">
+                      {!showRecovery ? (
+                        <button
+                          type="button"
+                          className="text-sm text-accent-primary hover:underline"
+                          onClick={() => {
+                            setShowRecovery(true)
+                            setError(null)
+                          }}
+                        >
+                          Forgot master password? Use recovery code
+                        </button>
+                      ) : (
+                        <div className="space-y-3">
+                          <p className="text-sm font-medium text-text-primary">Recover vault access</p>
+                          <p className="text-xs text-text-muted">
+                            Enter your recovery code and set a new master password. This will invalidate the used recovery code.
+                          </p>
+                          <input
+                            type="text"
+                            className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 font-mono text-sm"
+                            placeholder="Recovery code"
+                            value={recoveryCode}
+                            onChange={(e) => setRecoveryCode(e.target.value)}
+                            autoComplete="off"
+                          />
+                          <input
+                            type="password"
+                            className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
+                            placeholder="New master password"
+                            value={newMasterPassword}
+                            onChange={(e) => setNewMasterPassword(e.target.value)}
+                            autoComplete="new-password"
+                          />
+                          <input
+                            type="password"
+                            className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
+                            placeholder="Confirm new master password"
+                            value={confirmNewMasterPassword}
+                            onChange={(e) => setConfirmNewMasterPassword(e.target.value)}
+                            autoComplete="new-password"
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') void handleRecoveryUse()
+                            }}
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm disabled:opacity-50"
+                              onClick={() => void handleRecoveryUse()}
+                              disabled={recoveryBusy}
+                            >
+                              {recoveryBusy ? 'Recovering...' : 'Recover and unlock'}
+                            </button>
+                            <button
+                              type="button"
+                              className="rounded-lg border border-border-subtle px-4 py-2 text-sm"
+                              onClick={() => {
+                                setShowRecovery(false)
+                                setRecoveryCode('')
+                                setNewMasterPassword('')
+                                setConfirmNewMasterPassword('')
+                                setError(null)
+                              }}
+                              disabled={recoveryBusy}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          </div>
+        </main>
       </div>
     )
   }

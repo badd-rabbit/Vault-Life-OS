@@ -80,7 +80,7 @@ export function BiometricControls(): JSX.Element {
               <div><span className="text-text-muted">Platform:</span> {platformLabel}</div>
               <div><span className="text-text-muted">Supported:</span> {status.supported ? 'Yes' : 'No'}</div>
               <div><span className="text-text-muted">Enrolled:</span> {status.enrolled ? 'Yes' : 'No'}</div>
-              {!status.supported && status.reason && (
+              {status.reason && (
                 <p className="text-xs text-text-muted mt-2">{status.reason}</p>
               )}
             </div>

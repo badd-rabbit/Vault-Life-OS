@@ -178,6 +178,7 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
   const [createTags, setCreateTags] = useState('')
   const [createFolderId, setCreateFolderId] = useState<string | null>(null)
   const [createFavorite, setCreateFavorite] = useState(false)
+  const [createExpanded, setCreateExpanded] = useState(false)
   const [showSensitive, setShowSensitive] = useState<Record<string, boolean>>({})
   const [revealed, setRevealed] = useState<Record<string, string>>({})
   const [reauthFor, setReauthFor] = useState<
@@ -288,16 +289,6 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
     setError(null)
     try {
       await ipcClient.auth.biometricEnroll()
-      await onBiometricRefresh()
-    } catch (e) {
-      setError(cleanErrorMessage(e))
-    }
-  }
-
-  async function handleDisableBiometric() {
-    setError(null)
-    try {
-      await ipcClient.auth.biometricDisable()
       await onBiometricRefresh()
     } catch (e) {
       setError(cleanErrorMessage(e))
@@ -775,14 +766,7 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
               Enable biometrics
             </button>
           )}
-          {biometric?.enrolled && (
-            <button
-              className="inline-flex items-center gap-2 rounded-lg border border-border-subtle px-3 py-2 text-sm"
-              onClick={() => void handleDisableBiometric()}
-            >
-              Disable biometrics
-            </button>
-          )}
+
         </div>
       </header>
 
@@ -948,11 +932,11 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
           </div>
         </section>
 
-        <section className="rounded-2xl bg-surface-card border border-border-subtle p-5 lg:col-span-1">
+        <section className="rounded-2xl bg-surface-card border border-border-subtle p-5 lg:col-span-1 self-start">
           <h2 className="font-semibold mb-4 flex items-center gap-2">
             <Plus size={16} /> Create Item
           </h2>
-          <div className="space-y-3">
+          <div className={createExpanded ? 'space-y-3' : 'space-y-3 max-h-[360px] overflow-hidden relative'}>
             <label className="block text-sm">
               <span className="mb-1 block text-text-muted">Type</span>
               <select
@@ -995,6 +979,18 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
               onFolderChange: setCreateFolderId,
               onFavoriteChange: setCreateFavorite
             })}
+            {!createExpanded && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-surface-card to-transparent" />
+            )}
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              type="button"
+              className="text-sm text-accent-primary hover:underline"
+              onClick={() => setCreateExpanded((v) => !v)}
+            >
+              {createExpanded ? 'Show less' : 'Show more'}
+            </button>
             <button
               className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm"
               onClick={() => void handleCreate()}

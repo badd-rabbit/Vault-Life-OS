@@ -5,6 +5,7 @@ import { createMainWindow } from './window'
 import { registerIpcHandlers } from './ipc'
 import { createAppServices } from './services/container'
 import type { BiometricDeps } from './services/biometrics/biometrics-service'
+import { promptWindowsHello } from './services/biometrics/windows-hello'
 
 function bootstrap(): void {
   app.whenReady().then(() => {
@@ -50,6 +51,11 @@ function bootstrap(): void {
               }
             },
             promptTouchID: (reason: string) => systemPreferences.promptTouchID(reason)
+          }
+        : {}),
+      ...(process.platform === 'win32'
+        ? {
+            promptTouchID: (reason: string) => promptWindowsHello(reason)
           }
         : {})
     }
