@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ipcClient } from '../../lib/ipc-client'
 import type { AuthBiometricStatusResponse } from '@shared/ipc/contracts'
+import { BiometricScanPrompt, type BiometricScanState } from '../auth/BiometricScanPrompt'
 
 export function BiometricControls(): JSX.Element {
   const [status, setStatus] = useState<AuthBiometricStatusResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [scanState, setScanState] = useState<BiometricScanState>('idle')
+  const [scanError, setScanError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -27,11 +30,19 @@ export function BiometricControls(): JSX.Element {
   async function handleEnroll(): Promise<void> {
     setBusy(true)
     setError(null)
+    setScanError(null)
+    setScanState('scanning')
     try {
       await ipcClient.auth.biometricEnroll()
+      setScanState('success')
+      await new Promise((r) => setTimeout(r, 500))
+      setScanState('idle')
       await refresh()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to enable biometrics')
+      const msg = e instanceof Error ? e.message : 'Failed to enable biometrics'
+      setScanError(msg)
+      setScanState('error')
+      setError(msg)
     } finally {
       setBusy(false)
     }
@@ -74,7 +85,16 @@ export function BiometricControls(): JSX.Element {
               )}
             </div>
 
-            {status.supported && !status.enrolled && (
+            {status.supported && !status.enrolled && (scanState === 'scanning' || scanState === 'success' || scanState === 'error') && (
+              <BiometricScanPrompt
+                state={scanState}
+                label="Enable biometrics"
+                errorMessage={scanError}
+                onRetry={() => void handleEnroll()}
+              />
+            )}
+
+            {status.supported && !status.enrolled && scanState !== 'scanning' && scanState !== 'success' && (
               <button
                 type="button"
                 className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm disabled:opacity-50"

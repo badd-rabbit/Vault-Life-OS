@@ -8,7 +8,7 @@ describe('P1-T4 lock/sensitive renderer state contract', () => {
 
   it('gates unlocked shell behind auth status (unmounts unlocked tree on lock)', () => {
     expect(appSource).toContain('const canUseVault = status?.initialized && status?.unlocked')
-    expect(appSource).toContain('if (!canUseVault) {')
+    expect(appSource).toContain('if (!canUseVault || postSetupBiometricPending) {')
     expect(appSource).toContain('<HashRouter>')
   })
 

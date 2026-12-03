@@ -5,6 +5,7 @@ import { ipcClient } from '../../lib/ipc-client'
 import type { FolderListItemDto, VaultItemDetailDto, VaultItemSummaryDto } from '@shared/ipc/contracts'
 import { SENSITIVE_FIELD_ALLOWLIST } from '@shared/domain/vault-schemas'
 import { parseGeneratorPrefillState } from './generator-prefill'
+import { BiometricScanPrompt, type BiometricScanState } from '../../components/auth/BiometricScanPrompt'
 
 type ItemType = VaultItemSummaryDto['type']
 
@@ -183,6 +184,8 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
     { action: 'reveal' | 'copy'; id: string; fieldKey: string } | { action: 'edit_load'; id: string } | null
   >(null)
   const [reauthPassword, setReauthPassword] = useState('')
+  const [reauthBiometricState, setReauthBiometricState] = useState<BiometricScanState>('idle')
+  const [reauthBiometricError, setReauthBiometricError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editForm, setEditForm] = useState<FormState>(defaultForm())
@@ -304,16 +307,24 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
   async function handleReauthBiometric() {
     if (!reauthFor) return
     setError(null)
+    setReauthBiometricError(null)
+    setReauthBiometricState('scanning')
     try {
       await ipcClient.auth.reauthBiometric()
+      setReauthBiometricState('success')
+      await new Promise((r) => setTimeout(r, 450))
       const pending = reauthFor
       setReauthFor(null)
       setReauthPassword('')
+      setReauthBiometricState('idle')
+      setReauthBiometricError(null)
       if (pending.action === 'reveal') await doReveal(pending.id, pending.fieldKey)
       else if (pending.action === 'copy') await doCopy(pending.id, pending.fieldKey)
       else if (pending.action === 'edit_load') await doLoadEdit(pending.id)
     } catch (e) {
-      setError(cleanErrorMessage(e))
+      const msg = cleanErrorMessage(e)
+      setReauthBiometricError(msg)
+      setReauthBiometricState('error')
     }
   }
 
@@ -410,6 +421,8 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
         if (reauthFor) {
           setReauthFor(null)
           setReauthPassword('')
+          setReauthBiometricState('idle')
+          setReauthBiometricError(null)
           return
         }
         if (selected) closeDetail()
@@ -574,6 +587,8 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
       setReauthPassword('')
       const pending = reauthFor
       setReauthFor(null)
+      setReauthBiometricState('idle')
+      setReauthBiometricError(null)
       if (pending.action === 'reveal') await doReveal(pending.id, pending.fieldKey)
       else if (pending.action === 'copy') await doCopy(pending.id, pending.fieldKey)
       else if (pending.action === 'edit_load') await doLoadEdit(pending.id)
@@ -780,7 +795,7 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
 
       {reauthFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">
-          <div className="absolute inset-0 bg-black/40" onClick={() => { setReauthFor(null); setReauthPassword('') }} />
+          <div className="absolute inset-0 bg-black/40" onClick={() => { setReauthFor(null); setReauthPassword(''); setReauthBiometricState('idle'); setReauthBiometricError(null) }} />
           <div
             ref={reauthDialogRef}
             role="dialog"
@@ -795,6 +810,16 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
               Recent re-auth is required before this sensitive action (D-011).
               {reauthFor.action === 'edit_load' ? ' Loading item for edit requires confirmation of your identity.' : ''}
             </p>
+            {biometric?.supported && biometric?.enrolled && (reauthBiometricState === 'scanning' || reauthBiometricState === 'success' || reauthBiometricState === 'error') && (
+              <div className="mb-3">
+                <BiometricScanPrompt
+                  state={reauthBiometricState}
+                  label="Biometric re-authentication"
+                  errorMessage={reauthBiometricError}
+                  onRetry={() => void handleReauthBiometric()}
+                />
+              </div>
+            )}
             <div className="flex gap-2">
               <input
                 type="password"
@@ -819,6 +844,8 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
                 onClick={() => {
                   setReauthFor(null)
                   setReauthPassword('')
+                  setReauthBiometricState('idle')
+                  setReauthBiometricError(null)
                 }}
               >
                 Cancel
