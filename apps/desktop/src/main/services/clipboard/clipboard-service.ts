@@ -1,9 +1,9 @@
 import { createRequire } from 'node:module'
 
 export interface ClipboardAdapter {
-  writeText(text: string): void
-  readText(): string
-  clear(): void
+  writeText(text: string): void | Promise<void>
+  readText(): string | Promise<string>
+  clear(): void | Promise<void>
 }
 
 function getDefaultClipboard(): ClipboardAdapter {
@@ -45,20 +45,22 @@ export class ClipboardService {
     return this.defaultTimeoutMs
   }
 
-  copyWithAutoClear(value: string, timeoutMs = this.defaultTimeoutMs): void {
+  async copyWithAutoClear(value: string, timeoutMs = this.defaultTimeoutMs): Promise<void> {
     const effectiveTimeoutMs = normalizeClipboardTimeoutMs(timeoutMs)
-    this.clipboard.writeText(value)
+    await this.clipboard.writeText(value)
     this.lastValue = value
     if (this.clearTimer) clearTimeout(this.clearTimer)
     this.clearTimer = setTimeout(() => {
-      try {
-        if (this.lastValue !== null && this.clipboard.readText() === this.lastValue) {
-          this.clipboard.clear()
+      void (async () => {
+        try {
+          if (this.lastValue !== null && (await this.clipboard.readText()) === this.lastValue) {
+            await this.clipboard.clear()
+          }
+        } finally {
+          this.lastValue = null
+          this.clearTimer = null
         }
-      } finally {
-        this.lastValue = null
-        this.clearTimer = null
-      }
+      })()
     }, effectiveTimeoutMs)
   }
 

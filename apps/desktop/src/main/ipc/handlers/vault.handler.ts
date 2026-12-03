@@ -103,7 +103,7 @@ export function registerVaultHandlers(
     }
     try {
       const value = await vault.getSensitiveField(req.id, req.fieldKey)
-      if (value !== null) clipboard.copyWithAutoClear(value)
+      if (value !== null) await clipboard.copyWithAutoClear(value)
       void activity.append({ eventType: 'copy', itemId: req.id, result: 'success', metadata: { field: req.fieldKey, copied: value !== null } })
       return { ok: true }
     } catch (e) {

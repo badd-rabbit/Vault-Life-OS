@@ -2,15 +2,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { ClipboardService } from '../../src/main/services/clipboard/clipboard-service'
 
 describe('ClipboardService (P8-T7)', () => {
-  it('uses configured default timeout', () => {
+  it('uses configured default timeout', async () => {
     vi.useFakeTimers()
     const adapter = { writeText: vi.fn(), readText: vi.fn(() => 'secret'), clear: vi.fn() }
     const svc = new ClipboardService(adapter)
     svc.setDefaultTimeoutMs(15_000)
-    svc.copyWithAutoClear('secret')
-    vi.advanceTimersByTime(14_999)
+    await svc.copyWithAutoClear('secret')
+    await vi.advanceTimersByTimeAsync(14_999)
     expect(adapter.clear).not.toHaveBeenCalled()
-    vi.advanceTimersByTime(1)
+    await vi.advanceTimersByTimeAsync(1)
     expect(adapter.clear).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
   })

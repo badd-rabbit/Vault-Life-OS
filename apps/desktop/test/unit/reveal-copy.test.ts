@@ -38,7 +38,7 @@ describe('reveal/copy safeguards', () => {
     await expect(repo.getSensitiveField(item.id, 'username')).rejects.toThrow(/FIELD_NOT_ALLOWED/)
   })
 
-  it('clipboard auto-clears after timeout when value unchanged', () => {
+  it('clipboard auto-clears after timeout when value unchanged', async () => {
     vi.useFakeTimers()
     let value = ''
     const adapter = {
@@ -47,13 +47,13 @@ describe('reveal/copy safeguards', () => {
       clear: () => { value = '' }
     }
     const svc = new ClipboardService(adapter)
-    svc.copyWithAutoClear('secret', 1000)
+    await svc.copyWithAutoClear('secret', 1000)
     expect(value).toBe('secret')
-    vi.advanceTimersByTime(1001)
+    await vi.advanceTimersByTimeAsync(1001)
     expect(value).toBe('')
   })
 
-  it('clipboard does not clear if value changed', () => {
+  it('clipboard does not clear if value changed', async () => {
     vi.useFakeTimers()
     let value = ''
     const adapter = {
@@ -62,9 +62,9 @@ describe('reveal/copy safeguards', () => {
       clear: () => { value = '' }
     }
     const svc = new ClipboardService(adapter)
-    svc.copyWithAutoClear('secret', 1000)
+    await svc.copyWithAutoClear('secret', 1000)
     value = 'other'
-    vi.advanceTimersByTime(1001)
+    await vi.advanceTimersByTimeAsync(1001)
     expect(value).toBe('other')
   })
 })

@@ -32,7 +32,7 @@ export function registerGeneratorHandlers(
     generatorCopyResponseSchema,
     async (req) => {
       try {
-        services.clipboard.copyWithAutoClear(req.password)
+        await services.clipboard.copyWithAutoClear(req.password)
         void services.activity.append({
           eventType: 'copy',
           result: 'success',
