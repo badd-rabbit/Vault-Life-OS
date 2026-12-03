@@ -6,6 +6,7 @@ import { AppearanceControls } from './components/theme/AppearanceControls'
 import { AboutControls } from './components/settings/AboutControls'
 import { AutoLockControls } from './components/settings/AutoLockControls'
 import { ClipboardSafetyControls } from './components/settings/ClipboardSafetyControls'
+import { BiometricControls } from './components/settings/BiometricControls'
 import { RecoveryControls } from './components/settings/RecoveryControls'
 import { MasterPasswordControls } from './components/settings/MasterPasswordControls'
 import { BackupExportControls } from './components/settings/BackupExportControls'
@@ -432,6 +433,7 @@ export default function App(): JSX.Element {
                   <section className="space-y-3">
                     <h2 className="text-sm font-semibold text-text-primary">Security</h2>
                     <AutoLockControls />
+                    <BiometricControls />
                     <RecoveryControls />
                     <MasterPasswordControls />
                     <ClipboardSafetyControls />

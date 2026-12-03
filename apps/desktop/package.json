@@ -5,7 +5,10 @@
   "type": "module",
   "description": "Vault Life OS desktop application",
   "main": "./out/main/index.js",
-  "author": "Vault Life OS",
+  "author": {
+    "name": "Vault Life OS",
+    "email": "dev@vaultlifeos.local"
+  },
   "license": "UNLICENSED",
   "scripts": {
     "dev": "electron-vite dev",
@@ -17,8 +20,13 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:smoke": "vitest run test/smoke",
-    "native:node22": "node -e \"require('fs').copyFileSync('node_modules/better-sqlite3-multiple-ciphers/build/Release/better_sqlite3.node.node22','node_modules/better-sqlite3-multiple-ciphers/build/Release/better_sqlite3.node')\"",
-    "native:electron45": "node -e \"require('fs').copyFileSync('node_modules/better-sqlite3-multiple-ciphers/build/Release/better_sqlite3.node.electron45','node_modules/better-sqlite3-multiple-ciphers/build/Release/better_sqlite3.node')\""
+    "native:node22": "node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
+    "native:electron45": "node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
+    "pack": "npm run build && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true})\" && electron-builder --dir && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
+    "dist": "npm run build && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true})\" && electron-builder  && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
+    "dist:linux": "npm run build && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true})\" && electron-builder --linux && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
+    "dist:win": "npm run build && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true})\" && electron-builder --win && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
+    "dist:mac": "npm run build && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true})\" && electron-builder --mac && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\""
   },
   "dependencies": {
     "@electron-toolkit/utils": "^3.0.0",
@@ -45,6 +53,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.4.20",
     "electron": "^45.6.0",
+    "electron-builder": "^26.8.1",
     "electron-vite": "^6.0.0",
     "eslint": "^9.13.0",
     "globals": "^15.11.0",
@@ -56,6 +65,84 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "tar": "^8.0.2"
-  }
+    "tar": "^8.0.2",
+    "minimatch": "^11.0.10"
+  },
+  "build": {
+    "appId": "com.vaultlifeos.desktop",
+    "productName": "Vault Life OS",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "npmRebuild": false,
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.icns",
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "${productName}-${version}-win-${arch}-${target}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-win-${arch}-nsis.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-win-${arch}-portable.${ext}"
+    }
+  },
+  "homepage": "https://github.com/vault-life-os/vault-life-os"
 }

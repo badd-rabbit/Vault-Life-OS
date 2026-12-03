@@ -33,7 +33,7 @@ export function AppShell({ onLock, profile, profileAvatarDataUrl }: AppShellProp
   }
 
   return (
-    <div className="min-h-screen bg-surface-bg text-text-primary flex">
+    <div className="h-screen overflow-hidden bg-surface-bg text-text-primary flex">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>

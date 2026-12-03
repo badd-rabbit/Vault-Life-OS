@@ -829,7 +829,7 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="rounded-2xl bg-surface-card border border-border-subtle p-5 lg:col-span-1">
+        <section className={`rounded-2xl bg-surface-card border border-border-subtle p-5 lg:col-span-1 ${items.length === 0 ? 'self-start' : ''}`}>
           <div className="flex items-center justify-between mb-4 gap-3">
             <div>
               <h2 className="font-semibold">Items</h2>

@@ -25,7 +25,7 @@ export function DashboardWidget({
 }: DashboardWidgetProps): JSX.Element {
   return (
     <section
-      className="rounded-2xl bg-surface-card border border-border-subtle p-4 flex flex-col min-h-44"
+      className={`rounded-2xl bg-surface-card border border-border-subtle p-4 flex flex-col ${state === 'empty' ? 'min-h-0' : 'min-h-44'}`}
       aria-labelledby={`widget-${slugify(title)}`}
     >
       <div className="mb-3">

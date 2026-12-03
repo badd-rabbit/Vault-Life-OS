@@ -1,0 +1,56 @@
+name: Build Test Installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*-test*'
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            script: dist:linux
+            artifacts: |
+              apps/desktop/dist/*.AppImage
+              apps/desktop/dist/*.deb
+          - os: windows-latest
+            script: dist:win
+            artifacts: |
+              apps/desktop/dist/*.exe
+          - os: macos-latest
+            script: dist:mac
+            artifacts: |
+              apps/desktop/dist/*.zip
+
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: apps/desktop
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build installers
+        run: npm run ${{ matrix.script }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vault-life-os-${{ matrix.os }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error

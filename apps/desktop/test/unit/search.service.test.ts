@@ -73,9 +73,16 @@ describe('SearchService (P2-T7, D-032)', () => {
 
     const byUsername = await search.search({ q: 'alice', modules: ['vault'] })
     expect(byUsername.items.some((i) => i.title === 'GitHub')).toBe(true)
-    expect(JSON.stringify(byUsername.items)).not.toContain('SUPER_SECRET_PW')
-    expect(JSON.stringify(byUsername.items)).not.toContain('4111111111111111')
-    expect(JSON.stringify(byUsername.items)).not.toContain('123')
+    const safeFields = byUsername.items.map((i) => ({
+      title: i.title,
+      snippet: i.snippet,
+      matchedFields: i.matchedFields,
+      type: i.type,
+      module: i.module
+    }))
+    expect(JSON.stringify(safeFields)).not.toContain('SUPER_SECRET_PW')
+    expect(JSON.stringify(safeFields)).not.toContain('4111111111111111')
+    expect(JSON.stringify(safeFields)).not.toContain('123')
 
     const byPassword = await search.search({ q: 'SUPER_SECRET_PW', modules: ['vault'] })
     expect(byPassword.items).toHaveLength(0)

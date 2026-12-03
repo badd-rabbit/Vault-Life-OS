@@ -68,14 +68,14 @@ export function Sidebar({ collapsed, onToggle, onLock, profile, profileAvatarDat
   return (
     <aside
       id="app-sidebar"
-      className={`shrink-0 border-r border-border-subtle bg-surface-card transition-[width] duration-200 motion-reduce:transition-none ${
+      className={`shrink-0 h-screen sticky top-0 self-start border-r border-border-subtle bg-surface-card transition-[width] duration-200 motion-reduce:transition-none ${
         collapsed ? 'w-[72px]' : 'w-64'
       }`}
       aria-label="Primary navigation"
     >
       <div className="flex h-full flex-col p-3">
-        <div className={`flex items-center gap-3 px-2 py-3 ${collapsed ? 'justify-center' : 'justify-between'}`}>
-          <div className="flex items-center gap-3 min-w-0">
+        <div className={`flex items-center px-2 py-3 ${collapsed ? 'flex-col gap-2 justify-center' : 'gap-3 justify-between'}`}>
+          <div className={`flex items-center gap-3 min-w-0 ${collapsed ? 'justify-center' : ''}`}>
             <div
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-primary text-white text-sm font-semibold overflow-hidden"
               aria-hidden="true"
