@@ -9,7 +9,7 @@
     "name": "Vault Life OS",
     "email": "dev@vaultlifeos.local"
   },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",

@@ -2,8 +2,8 @@
 
 A local-first, security-focused desktop vault for managing sensitive personal information.
 
-> **Status:** View-only preview. Source is publicly visible for evaluation only at this time.  
-> **License:** UNLICENSED (all rights reserved unless a license is added later).
+> **Status:** Active development / public preview.  
+> **License:** MIT (see [LICENSE](LICENSE)).
 
 ## What it is
 
@@ -35,6 +35,10 @@ This repository is currently shared as a **view-only** project preview. Features
 
 If you discover a security issue, please **do not open a public issue** with exploit details. Contact the repository owner privately.
 
+## Code Signing Policy
+
+Code Signing Policy: Free code signing provided by SignPath.io, certificate by SignPath Foundation.
+
 ## License
 
-**UNLICENSED** — All rights reserved. No permission is granted to use, copy, modify, or distribute this code unless a license is explicitly added.
+This project is licensed under the [MIT License](LICENSE).
