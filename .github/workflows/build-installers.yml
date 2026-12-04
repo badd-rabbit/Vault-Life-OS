@@ -21,6 +21,7 @@ jobs:
             script: dist:win
             artifacts: |
               apps/desktop/dist/*.exe
+              apps/desktop/dist/*.msi
           - os: macos-latest
             script: dist:mac
             artifacts: |
@@ -41,7 +42,7 @@ jobs:
           cache-dependency-path: apps/desktop/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Build installers
         run: npm run ${{ matrix.script }}
