@@ -13,6 +13,7 @@ import type {
 import { DashboardWidget } from './DashboardWidget'
 import { WorldClocksWidget } from './WorldClocksWidget'
 import { IncomeActivityChart } from './IncomeActivityChart'
+import { ScrollReveal } from '../../components/ui/ScrollReveal'
 import { getPrimaryCopyActionLabel, getPrimaryCopyField, getRecentCredentialSummaries } from './dashboard-utils'
 
 function statusLabel(status: string): string {
@@ -314,13 +315,15 @@ export function DashboardScreen(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-text-primary">Dashboard</h1>
-        <p className="text-sm text-text-secondary mt-1">Quick overview of your workspace.</p>
-      </header>
+      <ScrollReveal>
+        <header>
+          <h1 className="text-2xl font-semibold text-text-primary">Dashboard</h1>
+          <p className="text-sm text-text-secondary mt-1">Quick overview of your workspace.</p>
+        </header>
+      </ScrollReveal>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Dashboard widgets">
-        <DashboardWidget
+        <ScrollReveal><DashboardWidget
           title="Totals"
           description="Income totals by currency."
           state={totalsState}
@@ -351,9 +354,9 @@ export function DashboardScreen(): JSX.Element {
               <p className="text-xs text-text-muted">As of {incomeAgg.asOfDate} · {incomeAgg.thisMonth}</p>
             </div>
           )}
-        </DashboardWidget>
+        </DashboardWidget></ScrollReveal>
 
-        <DashboardWidget
+        <ScrollReveal><DashboardWidget
           title="Overdue tasks"
           description="Tasks that need attention."
           state={overdueState}
@@ -363,9 +366,9 @@ export function DashboardScreen(): JSX.Element {
           onRetry={taskError ? () => void loadProjections() : undefined}
         >
           {projections && <TaskProjectionList items={projections.overdue} />}
-        </DashboardWidget>
+        </DashboardWidget></ScrollReveal>
 
-        <DashboardWidget
+        <ScrollReveal><DashboardWidget
           title="Income activity"
           description="Monthly income activity (last 12 months)."
           state={incomeActivityState}
@@ -396,9 +399,9 @@ export function DashboardScreen(): JSX.Element {
               {selectedChartCurrency && <IncomeActivityChart points={chartPoints} currency={selectedChartCurrency} />}
             </div>
           )}
-        </DashboardWidget>
+        </DashboardWidget></ScrollReveal>
 
-        <DashboardWidget
+        <ScrollReveal><DashboardWidget
           title="Recent credentials"
           description="Recently updated credential items. Secrets are never shown in dashboard previews."
           state={recentState}
@@ -454,9 +457,9 @@ export function DashboardScreen(): JSX.Element {
               </ul>
             </div>
           )}
-        </DashboardWidget>
+        </DashboardWidget></ScrollReveal>
 
-        <DashboardWidget
+        <ScrollReveal><DashboardWidget
           title="Upcoming tasks"
           description="What is coming up next."
           state={upcomingState}
@@ -466,13 +469,13 @@ export function DashboardScreen(): JSX.Element {
           onRetry={taskError ? () => void loadProjections() : undefined}
         >
           {projections && <TaskProjectionList items={projections.upcoming} />}
-        </DashboardWidget>
+        </DashboardWidget></ScrollReveal>
 
-        <DashboardWidget title="World clocks" description="Local-only time zones." state="ready">
+        <ScrollReveal><DashboardWidget title="World clocks" description="Local-only time zones." state="ready">
           <WorldClocksWidget />
-        </DashboardWidget>
+        </DashboardWidget></ScrollReveal>
 
-        <DashboardWidget
+        <ScrollReveal><DashboardWidget
           title="Vault protection status"
           description="Local vault security overview."
           state={protectionState}
@@ -519,11 +522,11 @@ export function DashboardScreen(): JSX.Element {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-text-secondary">Clipboard auto-clear</dt>
-                <dd className="text-text-primary font-medium">30s (best effort)</dd>
+                <dd className="text-text-primary font-medium">30 seconds</dd>
               </div>
             </dl>
           )}
-        </DashboardWidget>
+        </DashboardWidget></ScrollReveal>
       </div>
 
       {reauthOpen && (

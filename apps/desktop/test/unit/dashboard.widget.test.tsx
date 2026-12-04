@@ -46,6 +46,7 @@ describe('Dashboard widgets (P6-T1)', () => {
     expect(html).toContain('World clocks')
     expect(html).toContain('Vault protection status')
     expect(html).toContain('Secrets are never shown in dashboard previews.')
+    expect((html.match(/data-scroll-reveal="/g) ?? []).length).toBe(8)
   })
 
   it('selects recent credential summaries safely (excludes secure_note, limits count)', () => {
