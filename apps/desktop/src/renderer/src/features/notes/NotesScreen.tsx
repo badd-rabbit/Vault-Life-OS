@@ -343,45 +343,20 @@ export function NotesScreen(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-4">
+      <header className="space-y-3">
         <div>
           <h1 className="text-2xl font-semibold">Notes</h1>
-          <p className="text-text-secondary text-sm">Private markdown-style secure notes, encrypted at rest.</p>
+          <p className="text-text-secondary text-sm">Private secured notes.</p>
         </div>
-        <button className="inline-flex items-center gap-2 rounded-lg bg-accent-primary text-white px-4 py-2 text-sm" onClick={startNewNote}>
-          <Plus size={16} /> New note
-        </button>
       </header>
 
       {error && <div className="rounded-lg border border-status-danger/30 bg-red-50 p-3 text-sm text-status-danger">{error}</div>}
 
-      <section className="rounded-2xl bg-surface-card border border-border-subtle p-5 space-y-4">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h2 className="font-semibold">Secure notes</h2>
-            <p className="text-xs text-text-muted">Search uses D-032 in-memory decrypted search; no plaintext secret index.</p>
-          </div>
-          <div className="flex gap-2 w-full md:w-auto">
-            <label className="sr-only" htmlFor="notes-search">Search notes</label>
-            <input
-              id="notes-search"
-              className="flex-1 md:w-64 rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
-              placeholder="Search notes"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') void handleSearch() }}
-            />
-            <button className="rounded-lg border border-border-subtle px-3 py-2 text-sm inline-flex items-center gap-1" onClick={() => void handleSearch()} disabled={searching}>
-              <Search size={14} /> {searching ? 'Searching' : 'Search'}
-            </button>
-            {searchResults && (
-              <button className="rounded-lg border border-border-subtle px-3 py-2 text-sm" onClick={clearSearch}>Clear</button>
-            )}
-          </div>
-        </div>
+      <section className="rounded-2xl bg-surface-card border border-border-subtle p-5 pt-4 space-y-4">
+        <h2 className="font-semibold -mt-1">Secure notes</h2>
 
-        <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-2">
             <label className="text-sm text-text-muted" htmlFor="notes-folder-filter">Folder</label>
             <select
               id="notes-folder-filter"
@@ -395,8 +370,6 @@ export function NotesScreen(): JSX.Element {
                 <option key={f.id} value={f.id}>{f.displayName}</option>
               ))}
             </select>
-          </div>
-          <div>
             {!showNewFolder ? (
               <button className="rounded-lg border border-border-subtle px-3 py-1.5 text-sm inline-flex items-center gap-1" onClick={() => setShowNewFolder(true)}>
                 <FolderPlus size={14} /> New folder
@@ -415,6 +388,24 @@ export function NotesScreen(): JSX.Element {
                 <button className="rounded-lg bg-accent-primary text-white px-3 py-1.5 text-sm" onClick={() => void handleCreateFolder()}>Create</button>
                 <button className="rounded-lg border border-border-subtle px-3 py-1.5 text-sm" onClick={() => { setShowNewFolder(false); setNewFolderName('') }}>Cancel</button>
               </div>
+            )}
+          </div>
+
+          <div className="flex gap-2 w-full md:w-auto">
+            <label className="sr-only" htmlFor="notes-search">Search notes</label>
+            <input
+              id="notes-search"
+              className="flex-1 md:w-64 rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 text-sm"
+              placeholder="Search notes"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') void handleSearch() }}
+            />
+            <button className="rounded-lg border border-border-subtle px-3 py-2 text-sm inline-flex items-center gap-1" onClick={() => void handleSearch()} disabled={searching}>
+              <Search size={14} /> {searching ? 'Searching' : 'Search'}
+            </button>
+            {searchResults && (
+              <button className="rounded-lg border border-border-subtle px-3 py-2 text-sm" onClick={clearSearch}>Clear</button>
             )}
           </div>
         </div>
@@ -502,6 +493,12 @@ export function NotesScreen(): JSX.Element {
           </div>
         )}
       </section>
+
+      <div>
+        <button className="inline-flex items-center gap-2 rounded-lg bg-accent-primary text-white px-4 py-2 text-sm" onClick={startNewNote}>
+          <Plus size={16} /> New note
+        </button>
+      </div>
 
       {reauthFor && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">

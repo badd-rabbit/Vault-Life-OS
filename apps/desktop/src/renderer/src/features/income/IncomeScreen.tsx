@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { ipcClient } from '../../lib/ipc-client'
 import type { IncomeDto } from '@shared/ipc/contracts'
+
+type IncomeType = 'income' | 'expense'
 
 interface IncomeFormState {
   mode: 'create' | 'edit'
@@ -12,6 +14,7 @@ interface IncomeFormState {
   source: string
   category: string
   notes: string
+  type: IncomeType
   isFavorite: boolean
 }
 
@@ -24,10 +27,11 @@ function emptyForm(): IncomeFormState {
     mode: 'create',
     recordDate: todayDate(),
     amount: '',
-    currency: '',
+    currency: 'PHP',
     source: '',
     category: '',
     notes: '',
+    type: 'income',
     isFavorite: false
   }
 }
@@ -42,6 +46,7 @@ function formatAmount(amount: string, currency?: string): string {
   if (code && /^[A-Z]{3}$/.test(code)) {
     const num = Number(amount)
     if (Number.isFinite(num)) {
+      if (code === 'PHP') return `₱${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
       try {
         return new Intl.NumberFormat(undefined, { style: 'currency', currency: code }).format(num)
       } catch {
@@ -180,6 +185,7 @@ export function IncomeScreen(): JSX.Element {
       source: item.payload.source,
       category: item.payload.category ?? '',
       notes: item.payload.notes ?? '',
+      type: item.payload.type ?? 'income',
       isFavorite: item.isFavorite
     })
   }
@@ -220,7 +226,7 @@ export function IncomeScreen(): JSX.Element {
       return
     }
     if (currency && !/^[A-Z]{3}$/.test(currency)) {
-      setError('Currency must be a 3-letter code (e.g. USD)')
+      setError('Currency must be a 3-letter code (e.g. PHP)')
       return
     }
     if (!source) {
@@ -273,20 +279,38 @@ export function IncomeScreen(): JSX.Element {
 
   const showingSearch = search.trim().length > 0
 
+  const expenseSummary = useMemo(() => {
+    const buckets = new Map<string, { income: number; expense: number }>()
+    for (const item of items) {
+      const n = Number(item.payload.amount)
+      if (!Number.isFinite(n)) continue
+      const currency = (item.payload.currency || 'PHP').trim().toUpperCase() || 'PHP'
+      const b = buckets.get(currency) ?? { income: 0, expense: 0 }
+      if (item.payload.type === 'expense') b.expense += n
+      else b.income += n
+      buckets.set(currency, b)
+    }
+    return Array.from(buckets.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, b]) => ({ currency, income: b.income, expense: b.expense, net: b.income - b.expense }))
+  }, [items])
+
+  function formatSummaryAmount(value: number, currency: string): string {
+    if (currency === 'PHP') return `₱${value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value)
+    } catch {
+      return `${value.toFixed(2)} ${currency}`
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-4 flex-wrap">
+      <header className="space-y-3">
         <div>
           <h1 className="text-2xl font-semibold">Income</h1>
-          <p className="text-text-secondary text-sm">Track income records securely. Sensitive amounts and details are encrypted at rest.</p>
+          <p className="text-text-secondary text-sm">Track your income records securely. Sensitive amounts and details are encrypted at rest.</p>
         </div>
-        <button
-          type="button"
-          className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm inline-flex items-center gap-2"
-          onClick={openCreate}
-        >
-          <Plus size={16} aria-hidden="true" /> Add income
-        </button>
       </header>
 
       {error && <div className="rounded-lg border border-status-danger/30 bg-red-50 p-3 text-sm text-status-danger" role="alert">{error}</div>}
@@ -304,7 +328,6 @@ export function IncomeScreen(): JSX.Element {
               type="search"
             />
           </div>
-          <span className="mt-1 block text-xs text-text-muted">Search uses secure in-memory matching. Financial values are not shown in search snippets.</span>
         </label>
 
         {showingSearch ? (
@@ -340,10 +363,15 @@ export function IncomeScreen(): JSX.Element {
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h2 className="font-medium text-text-primary break-words">{item.payload.source}</h2>
+                      <span className={`rounded-full border px-2 py-0.5 text-xs ${item.payload.type === 'expense' ? 'border-status-danger/30 text-status-danger' : 'border-status-success/30 text-status-success'}`}>
+                        {item.payload.type === 'expense' ? 'Expense' : 'Income'}
+                      </span>
                       {item.payload.category && <span className="rounded-full border border-border-subtle px-2 py-0.5 text-xs text-text-secondary">{item.payload.category}</span>}
                       {item.isFavorite && <span className="rounded-full border border-border-subtle px-2 py-0.5 text-xs text-text-secondary">Favorite</span>}
                     </div>
-                    <p className="text-sm text-text-secondary">{formatAmount(item.payload.amount, item.payload.currency)} • {item.recordDate}</p>
+                    <p className={`text-sm ${item.payload.type === 'expense' ? 'text-status-danger' : 'text-text-secondary'}`}>
+                      {item.payload.type === 'expense' ? '-' : ''}{formatAmount(item.payload.amount, item.payload.currency)} • {item.recordDate}
+                    </p>
                     {item.payload.notes && <p className="text-sm text-text-secondary break-words">{item.payload.notes}</p>}
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -361,11 +389,41 @@ export function IncomeScreen(): JSX.Element {
         )}
       </section>
 
+      <div className="space-y-3">
+        <button
+          type="button"
+          className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm inline-flex items-center gap-2"
+          onClick={openCreate}
+        >
+          <Plus size={16} aria-hidden="true" /> Add income
+        </button>
+
+        <div className="rounded-2xl bg-surface-card border border-border-subtle p-4 space-y-3">
+          <h2 className="text-sm font-semibold text-text-primary">Expense tracker</h2>
+          {expenseSummary.length === 0 ? (
+            <p className="text-sm text-text-muted">No income or expense records yet.</p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {expenseSummary.map((b) => (
+                <div key={b.currency} className="rounded-xl border border-border-subtle bg-surface-elevated p-3">
+                  <div className="text-xs text-text-muted uppercase tracking-wide">{b.currency}</div>
+                  <div className="mt-2 space-y-1 text-sm">
+                    <div className="flex items-center justify-between"><span className="text-text-secondary">Income</span><span className="font-medium text-text-primary">{formatSummaryAmount(b.income, b.currency)}</span></div>
+                    <div className="flex items-center justify-between"><span className="text-text-secondary">Expense</span><span className="font-medium text-status-danger">{formatSummaryAmount(b.expense, b.currency)}</span></div>
+                    <div className="flex items-center justify-between border-t border-border-subtle pt-1"><span className="text-text-secondary">Net</span><span className={`font-semibold ${b.net < 0 ? 'text-status-danger' : 'text-status-success'}`}>{formatSummaryAmount(b.net, b.currency)}</span></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {form && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onClick={(e) => e.target === e.currentTarget && closeForm()}>
-          <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={form.mode === 'create' ? 'Add income record' : 'Edit income record'} tabIndex={-1} className="w-full max-w-xl rounded-2xl bg-surface-card border border-border-subtle p-5 shadow-xl focus:outline-none">
+          <div ref={dialogRef} role="dialog" aria-modal="true" aria-label={form.mode === 'create' ? 'Add record' : 'Edit record'} tabIndex={-1} className="w-full max-w-xl rounded-2xl bg-surface-card border border-border-subtle p-5 shadow-xl focus:outline-none">
             <div className="flex items-center justify-between gap-3 mb-4">
-              <h2 className="text-lg font-semibold">{form.mode === 'create' ? 'Add income record' : 'Edit income record'}</h2>
+              <h2 className="text-lg font-semibold">{form.mode === 'create' ? 'Add record' : 'Edit record'}</h2>
               <button type="button" className="rounded-lg p-2 text-text-secondary hover:bg-surface-elevated" onClick={closeForm} aria-label="Close dialog">
                 <X size={18} aria-hidden="true" />
               </button>
@@ -384,15 +442,22 @@ export function IncomeScreen(): JSX.Element {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm">
-                  <span className="mb-1 block text-text-secondary">Currency</span>
-                  <input className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })} placeholder="USD" maxLength={3} aria-describedby="income-currency-help" />
-                  <span id="income-currency-help" className="mt-1 block text-xs text-text-muted">Optional 3-letter ISO code, e.g. USD</span>
+                  <span className="mb-1 block text-text-secondary">Type</span>
+                  <select className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as IncomeType })}>
+                    <option value="income">Income</option>
+                    <option value="expense">Expense</option>
+                  </select>
                 </label>
                 <label className="block text-sm">
-                  <span className="mb-1 block text-text-secondary">Source <span aria-hidden="true">*</span></span>
-                  <input className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} maxLength={120} required />
+                  <span className="mb-1 block text-text-secondary">Currency</span>
+                  <input className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2" value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })} placeholder="PHP" maxLength={3} aria-describedby="income-currency-help" />
+                  <span id="income-currency-help" className="mt-1 block text-xs text-text-muted">Optional 3-letter ISO code, e.g. PHP (₱)</span>
                 </label>
               </div>
+              <label className="block text-sm">
+                <span className="mb-1 block text-text-secondary">Source <span aria-hidden="true">*</span></span>
+                <input className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} maxLength={120} required />
+              </label>
               <label className="block text-sm">
                 <span className="mb-1 block text-text-secondary">Category</span>
                 <input className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} maxLength={80} />
@@ -416,9 +481,9 @@ export function IncomeScreen(): JSX.Element {
 
       {deleteTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onClick={(e) => e.target === e.currentTarget && closeDelete()}>
-          <div ref={deleteDialogRef} role="dialog" aria-modal="true" aria-label="Delete income record" tabIndex={-1} className="w-full max-w-md rounded-2xl bg-surface-card border border-border-subtle p-5 shadow-xl focus:outline-none">
-            <h2 className="text-lg font-semibold">Delete income record</h2>
-            <p className="mt-2 text-sm text-text-secondary">Delete this income record dated {deleteTarget.recordDate}? This removes it from your income list.</p>
+          <div ref={deleteDialogRef} role="dialog" aria-modal="true" aria-label="Delete record" tabIndex={-1} className="w-full max-w-md rounded-2xl bg-surface-card border border-border-subtle p-5 shadow-xl focus:outline-none">
+            <h2 className="text-lg font-semibold">Delete record</h2>
+            <p className="mt-2 text-sm text-text-secondary">Delete this {deleteTarget.payload.type === 'expense' ? 'expense' : 'income'} record dated {deleteTarget.recordDate}? This removes it from your list.</p>
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" className="rounded-lg border border-border-subtle px-4 py-2 text-sm" onClick={closeDelete}>Cancel</button>
               <button type="button" className="rounded-lg bg-status-danger text-white px-4 py-2 text-sm" onClick={() => void handleDelete()}>Delete</button>

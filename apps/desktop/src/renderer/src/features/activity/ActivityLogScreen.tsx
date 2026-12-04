@@ -18,35 +18,6 @@ function formatTimestamp(iso: string): string {
   return d.toLocaleString()
 }
 
-function formatMetadataValue(value: string | number | boolean | null): string {
-  if (value === null) return 'null'
-  if (typeof value === 'boolean') return value ? 'true' : 'false'
-  return String(value)
-}
-
-function MetadataDetails({ metadata }: { metadata: AuditEventDto['metadata'] }): JSX.Element | null {
-  const entries = Object.entries(metadata ?? {})
-  if (entries.length === 0) return null
-  return (
-    <details className="mt-2">
-      <summary className="cursor-pointer text-xs text-text-muted hover:text-text-secondary">
-        Details ({entries.length})
-      </summary>
-      <dl className="mt-2 grid grid-cols-1 gap-1 text-xs sm:grid-cols-2">
-        {entries.map(([key, value]) => {
-          const rendered = formatMetadataValue(value)
-          const capped = rendered.length > 120 ? `${rendered.slice(0, 120)}…` : rendered
-          return (
-            <div key={key} className="flex gap-2 min-w-0">
-              <dt className="text-text-muted shrink-0">{key}:</dt>
-              <dd className="text-text-secondary break-words min-w-0">{capped}</dd>
-            </div>
-          )
-        })}
-      </dl>
-    </details>
-  )
-}
 
 export function ActivityLogScreen(): JSX.Element {
   const [items, setItems] = useState<AuditEventDto[]>([])
@@ -238,7 +209,7 @@ export function ActivityLogScreen(): JSX.Element {
         <div>
           <h1 className="text-2xl font-semibold text-text-primary">Activity log</h1>
           <p className="text-sm text-text-muted mt-1">
-            Metadata-only audit events. Sensitive values, secrets, and file paths are not shown.
+            Sensitive values, secrets, and file paths are not shown.
           </p>
         </div>
         <button
@@ -340,7 +311,7 @@ export function ActivityLogScreen(): JSX.Element {
                   </td>
                   <td className="px-3 py-2 text-text-secondary min-w-64">
                     <div className="space-y-1">
-                      {(itemLabel || shortId) && (
+                      {(itemLabel || shortId) ? (
                         <div className="flex items-center gap-2 text-xs">
                           <ItemIcon className="h-3.5 w-3.5 text-text-muted shrink-0" aria-hidden="true" />
                           <span className="text-text-secondary">
@@ -348,10 +319,8 @@ export function ActivityLogScreen(): JSX.Element {
                             {shortId && <span className="text-text-muted font-mono"> · {shortId}</span>}
                           </span>
                         </div>
-                      )}
-                      <MetadataDetails metadata={event.metadata} />
-                      {!itemLabel && !shortId && !event.metadata && (
-                        <span className="text-xs text-text-muted">No details</span>
+                      ) : (
+                        <span className="text-xs text-text-muted">—</span>
                       )}
                     </div>
                   </td>

@@ -167,8 +167,7 @@ export function AppearanceControls(): JSX.Element {
           Website icons
         </div>
         <p className="text-xs text-text-muted mb-3">
-          Off by default. When enabled, the app fetches website icons through the main process for saved logins and caches them locally.
-          This can reveal domain requests to those websites. No remote icon fetch occurs while off.
+          When turned on, Vault Life OS can show a website’s icon next to saved login items (for example, a site logo). The app fetches the icon safely through the main app process and stores it on your device. Turning this on means the app may contact those websites to get their icons. When off, no website icon requests are made.
         </p>
         <div className="flex flex-wrap gap-2" role="group" aria-labelledby="website-icons-label">
           <button

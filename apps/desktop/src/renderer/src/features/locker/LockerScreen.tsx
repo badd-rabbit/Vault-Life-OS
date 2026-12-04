@@ -984,20 +984,32 @@ export function LockerScreen({ biometric, onBiometricRefresh }: LockerScreenProp
             )}
           </div>
           <div className="mt-3 flex items-center gap-3">
-            <button
-              type="button"
-              className="text-sm text-accent-primary hover:underline"
-              onClick={() => setCreateExpanded((v) => !v)}
-            >
-              {createExpanded ? 'Show less' : 'Show more'}
-            </button>
-            <button
-              className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm"
-              onClick={() => void handleCreate()}
-              disabled={!title.trim()}
-            >
-              Create
-            </button>
+            {!createExpanded ? (
+              <button
+                type="button"
+                className="text-sm text-accent-primary hover:underline"
+                onClick={() => setCreateExpanded(true)}
+              >
+                Show more
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="text-sm text-accent-primary hover:underline"
+                  onClick={() => setCreateExpanded(false)}
+                >
+                  Show less
+                </button>
+                <button
+                  className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm"
+                  onClick={() => void handleCreate()}
+                  disabled={!title.trim()}
+                >
+                  Create
+                </button>
+              </>
+            )}
           </div>
         </section>
 

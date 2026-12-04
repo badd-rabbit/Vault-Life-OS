@@ -251,18 +251,11 @@ export function TasksScreen(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-4 flex-wrap">
+      <header className="space-y-3">
         <div>
           <h1 className="text-2xl font-semibold">Tasks</h1>
           <p className="text-text-secondary text-sm">Track what needs to be done across To Do, In Progress, and Completed.</p>
         </div>
-        <button
-          type="button"
-          className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm inline-flex items-center gap-2"
-          onClick={openCreate}
-        >
-          <Plus size={16} aria-hidden="true" /> New task
-        </button>
       </header>
 
       {error && <div className="rounded-lg border border-status-danger/30 bg-red-50 p-3 text-sm text-status-danger" role="alert">{error}</div>}
@@ -340,6 +333,16 @@ export function TasksScreen(): JSX.Element {
           </ul>
         )}
       </section>
+
+      <div>
+        <button
+          type="button"
+          className="rounded-lg bg-accent-primary text-white px-4 py-2 text-sm inline-flex items-center gap-2"
+          onClick={openCreate}
+        >
+          <Plus size={16} aria-hidden="true" /> New task
+        </button>
+      </div>
 
       {form && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="presentation" onClick={(e) => e.target === e.currentTarget && closeForm()}>

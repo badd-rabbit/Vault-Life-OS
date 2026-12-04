@@ -213,12 +213,12 @@ export function FoldersScreen(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold">Folders</h1>
-          <p className="text-text-secondary text-sm">Organize credentials and notes into separate folder kinds.</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <header className="space-y-3">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
+          <div>
+            <h1 className="text-2xl font-semibold">Folders</h1>
+            <p className="text-text-secondary text-sm">Organize credentials and notes into separate folder kinds.</p>
+          </div>
           <div className="inline-flex rounded-lg border border-border-subtle p-1" role="group" aria-label="Folder view mode">
             <button
               type="button"
@@ -239,9 +239,6 @@ export function FoldersScreen(): JSX.Element {
               <LayoutGrid size={14} aria-hidden="true" /> Grid
             </button>
           </div>
-          <button className="inline-flex items-center gap-2 rounded-lg bg-accent-primary text-white px-4 py-2 text-sm" onClick={openCreate}>
-            <Plus size={16} /> New folder
-          </button>
         </div>
       </header>
 
@@ -325,6 +322,12 @@ export function FoldersScreen(): JSX.Element {
           {folders.length === 0 && <p className="text-sm text-text-muted">No {kind} folders yet. Create one to organize items.</p>}
         </div>
       </section>
+
+      <div>
+        <button className="inline-flex items-center gap-2 rounded-lg bg-accent-primary text-white px-4 py-2 text-sm" onClick={openCreate}>
+          <Plus size={16} /> New folder
+        </button>
+      </div>
 
       {form && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="presentation">

@@ -1,9 +1,12 @@
+export type IncomeType = 'income' | 'expense'
+
 export interface IncomePayload {
   amount: string
   currency?: string
   source: string
   category?: string
   notes?: string
+  type?: IncomeType
 }
 
 export interface IncomeRecord {

@@ -186,11 +186,14 @@ export class IncomeService {
     const buckets = new Map<
       string,
       {
-        thisMonthCents: number
-        allTimeCents: number
+        thisMonthIncomeCents: number
+        thisMonthExpenseCents: number
+        allTimeIncomeCents: number
+        allTimeExpenseCents: number
         recordCountThisMonth: number
         recordCountAllTime: number
-        monthlyCents: Map<string, number>
+        monthlyIncomeCents: Map<string, number>
+        monthlyExpenseCents: Map<string, number>
         monthlyCount: Map<string, number>
       }
     >()
@@ -199,11 +202,14 @@ export class IncomeService {
       let b = buckets.get(currency)
       if (!b) {
         b = {
-          thisMonthCents: 0,
-          allTimeCents: 0,
+          thisMonthIncomeCents: 0,
+          thisMonthExpenseCents: 0,
+          allTimeIncomeCents: 0,
+          allTimeExpenseCents: 0,
           recordCountThisMonth: 0,
           recordCountAllTime: 0,
-          monthlyCents: new Map(months.map((m) => [m, 0])),
+          monthlyIncomeCents: new Map(months.map((m) => [m, 0])),
+          monthlyExpenseCents: new Map(months.map((m) => [m, 0])),
           monthlyCount: new Map(months.map((m) => [m, 0]))
         }
         buckets.set(currency, b)
@@ -216,37 +222,57 @@ export class IncomeService {
       if (cents === null) continue
       const currency = normalizeCurrencyBucket(record.payload.currency)
       const bucket = getBucket(currency)
-      bucket.allTimeCents += cents
+      const isExpense = record.payload.type === 'expense'
+      const recordMonth = record.recordDate.slice(0, 7)
+
+      if (isExpense) bucket.allTimeExpenseCents += cents
+      else bucket.allTimeIncomeCents += cents
       bucket.recordCountAllTime += 1
 
-      const recordMonth = record.recordDate.slice(0, 7)
       if (recordMonth === thisMonth) {
-        bucket.thisMonthCents += cents
+        if (isExpense) bucket.thisMonthExpenseCents += cents
+        else bucket.thisMonthIncomeCents += cents
         bucket.recordCountThisMonth += 1
       }
-      if (bucket.monthlyCents.has(recordMonth)) {
-        bucket.monthlyCents.set(recordMonth, (bucket.monthlyCents.get(recordMonth) ?? 0) + cents)
+      if (bucket.monthlyCount.has(recordMonth)) {
+        if (isExpense) {
+          bucket.monthlyExpenseCents.set(recordMonth, (bucket.monthlyExpenseCents.get(recordMonth) ?? 0) + cents)
+        } else {
+          bucket.monthlyIncomeCents.set(recordMonth, (bucket.monthlyIncomeCents.get(recordMonth) ?? 0) + cents)
+        }
         bucket.monthlyCount.set(recordMonth, (bucket.monthlyCount.get(recordMonth) ?? 0) + 1)
       }
     }
 
     const totalsByCurrency: IncomeTotalsBucket[] = Array.from(buckets.entries())
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([currency, b]) => ({
-        currency,
-        thisMonthTotal: centsToAmountString(b.thisMonthCents),
-        allTimeTotal: centsToAmountString(b.allTimeCents),
-        recordCountThisMonth: b.recordCountThisMonth,
-        recordCountAllTime: b.recordCountAllTime
-      }))
+      .map(([currency, b]) => {
+        const thisMonthNet = b.thisMonthIncomeCents - b.thisMonthExpenseCents
+        const allTimeNet = b.allTimeIncomeCents - b.allTimeExpenseCents
+        return {
+          currency,
+          thisMonthTotal: centsToAmountString(thisMonthNet),
+          allTimeTotal: centsToAmountString(allTimeNet),
+          thisMonthIncome: centsToAmountString(b.thisMonthIncomeCents),
+          thisMonthExpense: centsToAmountString(b.thisMonthExpenseCents),
+          allTimeIncome: centsToAmountString(b.allTimeIncomeCents),
+          allTimeExpense: centsToAmountString(b.allTimeExpenseCents),
+          recordCountThisMonth: b.recordCountThisMonth,
+          recordCountAllTime: b.recordCountAllTime
+        }
+      })
 
     const monthlyActivity: IncomeMonthlyActivityPoint[] = []
     for (const [currency, b] of Array.from(buckets.entries()).sort(([a], [b]) => a.localeCompare(b))) {
       for (const month of months) {
+        const incomeCents = b.monthlyIncomeCents.get(month) ?? 0
+        const expenseCents = b.monthlyExpenseCents.get(month) ?? 0
         monthlyActivity.push({
           month,
           currency,
-          total: centsToAmountString(b.monthlyCents.get(month) ?? 0),
+          total: centsToAmountString(incomeCents - expenseCents),
+          incomeTotal: centsToAmountString(incomeCents),
+          expenseTotal: centsToAmountString(expenseCents),
           recordCount: b.monthlyCount.get(month) ?? 0
         })
       }

@@ -371,6 +371,10 @@ export const incomeTotalsBucketSchema = z.object({
   currency: incomeCurrencyBucketSchema,
   thisMonthTotal: z.string(),
   allTimeTotal: z.string(),
+  thisMonthIncome: z.string(),
+  thisMonthExpense: z.string(),
+  allTimeIncome: z.string(),
+  allTimeExpense: z.string(),
   recordCountThisMonth: z.number().int().nonnegative(),
   recordCountAllTime: z.number().int().nonnegative()
 })
@@ -379,6 +383,8 @@ export const incomeMonthlyActivityPointSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/, 'Month must be YYYY-MM'),
   currency: incomeCurrencyBucketSchema,
   total: z.string(),
+  incomeTotal: z.string(),
+  expenseTotal: z.string(),
   recordCount: z.number().int().nonnegative()
 })
 

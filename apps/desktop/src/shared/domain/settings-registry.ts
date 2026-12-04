@@ -22,6 +22,7 @@ export interface AppSettingsMap {
   'security.autoLockMinutes': AutoLockMinutes
   'security.clipboardClearSeconds': ClipboardClearSeconds
   'security.faviconFetchEnabled': boolean
+  'ux.onboardingCompleted': boolean
 }
 
 export type AppSettingKey = keyof AppSettingsMap
@@ -35,7 +36,8 @@ export const APP_SETTING_KEYS = [
   'appearance.foldersViewMode',
   'security.autoLockMinutes',
   'security.clipboardClearSeconds',
-  'security.faviconFetchEnabled'
+  'security.faviconFetchEnabled',
+  'ux.onboardingCompleted'
 ] as const satisfies readonly AppSettingKey[]
 
 export const APP_SETTINGS_DEFAULTS: { [K in AppSettingKey]: AppSettingsMap[K] } = {
@@ -46,7 +48,8 @@ export const APP_SETTINGS_DEFAULTS: { [K in AppSettingKey]: AppSettingsMap[K] } 
   'appearance.foldersViewMode': 'list',
   'security.autoLockMinutes': 15,
   'security.clipboardClearSeconds': 30,
-  'security.faviconFetchEnabled': false
+  'security.faviconFetchEnabled': false,
+  'ux.onboardingCompleted': false
 }
 
 const APP_SETTING_KEY_SET: ReadonlySet<string> = new Set(APP_SETTING_KEYS)
@@ -71,6 +74,7 @@ export function isValidAppSettingValue<K extends AppSettingKey>(key: K, value: u
     case 'security.clipboardClearSeconds':
       return typeof value === 'number' && (CLIPBOARD_CLEAR_SECONDS as readonly number[]).includes(value)
     case 'security.faviconFetchEnabled':
+    case 'ux.onboardingCompleted':
       return typeof value === 'boolean'
     default:
       return false

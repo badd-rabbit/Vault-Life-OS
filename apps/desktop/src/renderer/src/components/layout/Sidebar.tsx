@@ -42,6 +42,7 @@ function NavItemRow({
         className={`${baseClass} ${inactiveClass}`}
         aria-label={collapsed ? item.label : undefined}
         title={collapsed ? item.label : undefined}
+        data-tour="nav-lock"
       >
         <Icon size={18} aria-hidden="true" />
         {!collapsed && <span>{item.label}</span>}
@@ -55,6 +56,7 @@ function NavItemRow({
       className={({ isActive }) => `${baseClass} ${isActive ? activeClass : inactiveClass}`}
       aria-label={collapsed ? item.label : undefined}
       title={collapsed ? item.label : undefined}
+      data-tour={`nav-${item.path.replace(/\//g,'').replace(/[^a-z0-9-]/gi,'-').toLowerCase()}`}
     >
       <Icon size={18} aria-hidden="true" />
       {!collapsed && <span>{item.label}</span>}
@@ -68,6 +70,7 @@ export function Sidebar({ collapsed, onToggle, onLock, profile, profileAvatarDat
   return (
     <aside
       id="app-sidebar"
+      data-tour="sidebar"
       className={`shrink-0 h-screen sticky top-0 self-start border-r border-border-subtle bg-surface-card transition-[width] duration-200 motion-reduce:transition-none ${
         collapsed ? 'w-[72px]' : 'w-64'
       }`}

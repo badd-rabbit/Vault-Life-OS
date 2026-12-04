@@ -45,3 +45,20 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+
+.case-study-markdown h1 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 700; margin: 0 0 1rem; }
+.case-study-markdown h2 { font-size: 1.375rem; line-height: 1.75rem; font-weight: 600; margin: 2rem 0 0.75rem; }
+.case-study-markdown h3 { font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; margin: 1.5rem 0 0.5rem; }
+.case-study-markdown p { margin: 0.75rem 0; color: var(--text-secondary); line-height: 1.7; }
+.case-study-markdown ul, .case-study-markdown ol { margin: 0.75rem 0; padding-left: 1.5rem; color: var(--text-secondary); }
+.case-study-markdown li { margin: 0.35rem 0; line-height: 1.65; }
+.case-study-markdown strong { color: var(--text-primary); font-weight: 600; }
+.case-study-markdown hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 1.5rem 0; }
+.case-study-markdown a { color: var(--accent-primary); text-decoration: underline; text-underline-offset: 2px; }
+.case-study-markdown blockquote { margin: 1rem 0; padding: 0.75rem 1rem; border-left: 3px solid var(--border-subtle); background: var(--surface-elevated); color: var(--text-secondary); border-radius: 0.5rem; }
+.case-study-markdown code { background: var(--surface-elevated); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-size: 0.875em; }
+.case-study-markdown table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+.case-study-markdown th, .case-study-markdown td { border: 1px solid var(--border-subtle); padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; }
+.case-study-markdown th { background: var(--surface-elevated); color: var(--text-primary); font-weight: 600; }
+.case-study-markdown td { color: var(--text-secondary); }

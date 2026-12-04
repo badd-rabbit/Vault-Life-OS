@@ -138,7 +138,7 @@ export function AccountProfileControls({
           )}
         </div>
         <div className="space-y-2">
-          <div className="text-sm text-text-secondary">Profile picture (PNG/JPEG/WebP, max 2MB)</div>
+          <div className="text-sm text-text-secondary">Profile picture</div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

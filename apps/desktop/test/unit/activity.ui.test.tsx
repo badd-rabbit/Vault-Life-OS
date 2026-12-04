@@ -16,7 +16,7 @@ describe('ActivityLogScreen (P8-T1 / D-025)', () => {
   it('renders metadata-only activity log UI with filters, pagination, and clear action', () => {
     const html = renderToStaticMarkup(<ActivityLogScreen />)
     expect(html).toContain('Activity log')
-    expect(html).toContain('Metadata-only audit events. Sensitive values, secrets, and file paths are not shown.')
+    expect(html).toContain('Sensitive values, secrets, and file paths are not shown.')
     expect(html).toContain('Filter by event type')
     expect(html).toContain('Filter by result')
     expect(html).toContain('Previous')

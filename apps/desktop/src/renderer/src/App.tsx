@@ -15,6 +15,7 @@ import { CsvDataControls } from './components/settings/CsvDataControls'
 import { ResetVaultControls } from './components/settings/ResetVaultControls'
 import { AccountProfileControls } from './components/settings/AccountProfileControls'
 import { BiometricScanPrompt, type BiometricScanState } from './components/auth/BiometricScanPrompt'
+import { WalkthroughTour } from './components/onboarding/WalkthroughTour'
 import { ipcClient } from './lib/ipc-client'
 import { syncAppearanceSettingsOnUnlock } from './lib/settings-sync'
 import { useAutoLock } from './lib/use-auto-lock'
@@ -35,6 +36,9 @@ const PasswordGeneratorScreen = lazy(() =>
 const ActivityLogScreen = lazy(() =>
   import('./features/activity/ActivityLogScreen').then((m) => ({ default: m.ActivityLogScreen }))
 )
+const CaseStudyScreen = lazy(() =>
+  import('./features/settings/CaseStudyScreen').then((m) => ({ default: m.CaseStudyScreen }))
+)
 const PlaceholderScreen = lazy(() =>
   import('./features/placeholders/PlaceholderScreen').then((m) => ({ default: m.PlaceholderScreen }))
 )
@@ -47,6 +51,7 @@ function cleanErrorMessage(e: unknown): string {
 export default function App(): JSX.Element {
   const [status, setStatus] = useState<{ initialized: boolean; unlocked: boolean } | null>(null)
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [biometric, setBiometric] = useState<{
     supported: boolean
@@ -66,6 +71,7 @@ export default function App(): JSX.Element {
   const [biometricScanState, setBiometricScanState] = useState<BiometricScanState>('idle')
   const [biometricScanError, setBiometricScanError] = useState<string | null>(null)
   const [postSetupBiometricPending, setPostSetupBiometricPending] = useState(false)
+  const [showWalkthrough, setShowWalkthrough] = useState(false)
   const autoBiometricPromptedRef = useRef(false)
 
   async function refreshBiometric() {
@@ -211,8 +217,13 @@ export default function App(): JSX.Element {
     setError(null)
     try {
       if (!status?.initialized) {
+        if (password !== confirmPassword) {
+          setError('Master passwords do not match')
+          return
+        }
         await ipcClient.auth.setup(password)
         setPassword('')
+        setConfirmPassword('')
         await refreshStatus()
         try {
           const bio = await ipcClient.auth.biometricStatus()
@@ -317,6 +328,7 @@ export default function App(): JSX.Element {
     try {
       await ipcClient.auth.lock()
       setPassword('')
+      setConfirmPassword('')
       setBiometricScanState('idle')
       setBiometricScanError(null)
       autoBiometricPromptedRef.current = false
@@ -325,6 +337,41 @@ export default function App(): JSX.Element {
       setError(cleanErrorMessage(e))
     }
   }
+
+  async function completeWalkthrough(markCompleted = true): Promise<void> {
+    setShowWalkthrough(false)
+    if (!markCompleted) return
+    try {
+      await ipcClient.settings.set('ux.onboardingCompleted', true)
+    } catch {
+      // Best-effort; do not block app usage.
+    }
+  }
+
+  useEffect(() => {
+    function onReplay() {
+      setShowWalkthrough(true)
+    }
+    window.addEventListener('vlos:start-walkthrough', onReplay)
+    return () => window.removeEventListener('vlos:start-walkthrough', onReplay)
+  }, [])
+
+  useEffect(() => {
+    if (!status?.initialized || !status?.unlocked) return
+    let cancelled = false
+    void ipcClient.settings
+      .get('ux.onboardingCompleted')
+      .then((res) => {
+        if (cancelled) return
+        if (res.value !== true) setShowWalkthrough(true)
+      })
+      .catch(() => {
+        // Keep silent; onboarding is non-critical.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [status?.initialized, status?.unlocked])
 
   const canUseVault = status?.initialized && status?.unlocked
 
@@ -354,15 +401,15 @@ export default function App(): JSX.Element {
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <main id="main-content" tabIndex={-1} className="w-full max-w-md focus:outline-none">
-          <div className="rounded-2xl bg-surface-card border border-border-subtle p-6 shadow-sm">
+        <main id="main-content" tabIndex={-1} className="w-full max-w-xl focus:outline-none">
+          <div className="rounded-2xl bg-surface-card border border-border-subtle p-8 shadow-sm">
             <header className="mb-6 flex items-center gap-3">
               <div className="rounded-xl bg-surface-elevated p-2">
                 <img src={appIcon} alt="" aria-hidden="true" className="h-10 w-10 rounded-lg" draggable={false} />
               </div>
               <div>
                 <h1 className="text-2xl font-semibold">Vault Life OS</h1>
-                <p className="text-text-secondary text-sm">Local-first encrypted vault</p>
+                <p className="text-text-secondary text-sm">Your personal partner, local-first encrypted vault</p>
               </div>
             </header>
 
@@ -407,26 +454,68 @@ export default function App(): JSX.Element {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="relative">
-                    <input
-                      type="password"
-                      className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 pr-32"
-                      placeholder="Master password"
-                      value={password}
-                      autoFocus
-                      onChange={(e) => setPassword(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') void handleSetupOrUnlock()
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-accent-primary text-white px-3 py-1.5 text-sm"
-                      onClick={() => void handleSetupOrUnlock()}
-                    >
-                      {!status?.initialized ? 'Create Vault' : 'Unlock'}
-                    </button>
-                  </div>
+                  {!status?.initialized ? (
+                    <>
+                      <label className="block text-sm">
+                        <span className="mb-1 block text-text-muted">Create master password</span>
+                        <input
+                          type="password"
+                          className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2"
+                          placeholder="Create master password"
+                          value={password}
+                          autoFocus
+                          autoComplete="new-password"
+                          onChange={(e) => setPassword(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void handleSetupOrUnlock()
+                          }}
+                        />
+                      </label>
+                      <label className="block text-sm">
+                        <span className="mb-1 block text-text-muted">Confirm master password</span>
+                        <input
+                          type="password"
+                          className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2"
+                          placeholder="Confirm master password"
+                          value={confirmPassword}
+                          autoComplete="new-password"
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') void handleSetupOrUnlock()
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="w-full rounded-lg bg-accent-primary text-white px-4 py-2 text-sm"
+                        onClick={() => void handleSetupOrUnlock()}
+                      >
+                        Create Vault
+                      </button>
+                    </>
+                  ) : (
+                    <div className="relative">
+                      <input
+                        type="password"
+                        className="w-full rounded-lg border border-border-subtle bg-surface-elevated px-3 py-2 pr-32"
+                        placeholder="Master password"
+                        value={password}
+                        autoFocus
+                        autoComplete="current-password"
+                        onChange={(e) => setPassword(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void handleSetupOrUnlock()
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md bg-accent-primary text-white px-3 py-1.5 text-sm"
+                        onClick={() => void handleSetupOrUnlock()}
+                      >
+                        Unlock
+                      </button>
+                    </div>
+                  )}
 
                   {status?.initialized && biometric?.supported && biometric?.enrolled && (
                     <BiometricScanPrompt
@@ -579,9 +668,15 @@ export default function App(): JSX.Element {
               </PlaceholderScreen>
             }
           />
+          <Route path="/settings/case-study" element={<CaseStudyScreen />} />
           <Route path="*" element={<Navigate to="/locker" replace />} />
         </Route>
       </Routes>
+      <WalkthroughTour
+        open={showWalkthrough}
+        onComplete={() => void completeWalkthrough(true)}
+        onSkip={() => void completeWalkthrough(true)}
+      />
     </HashRouter>
   )
 }

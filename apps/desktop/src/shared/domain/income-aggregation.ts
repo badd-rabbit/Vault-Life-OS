@@ -2,8 +2,12 @@ export type IncomeCurrencyBucket = string // ISO 4217 uppercase code or 'NO_CURR
 
 export interface IncomeTotalsBucket {
   currency: IncomeCurrencyBucket
-  thisMonthTotal: string // decimal string, 2dp
-  allTimeTotal: string // decimal string, 2dp
+  thisMonthTotal: string // net (income - expense), decimal string, 2dp
+  allTimeTotal: string // net (income - expense), decimal string, 2dp
+  thisMonthIncome: string
+  thisMonthExpense: string
+  allTimeIncome: string
+  allTimeExpense: string
   recordCountThisMonth: number
   recordCountAllTime: number
 }
@@ -11,7 +15,9 @@ export interface IncomeTotalsBucket {
 export interface IncomeMonthlyActivityPoint {
   month: string // YYYY-MM
   currency: IncomeCurrencyBucket
-  total: string // decimal string, 2dp
+  total: string // net, decimal string, 2dp
+  incomeTotal: string
+  expenseTotal: string
   recordCount: number
 }
 

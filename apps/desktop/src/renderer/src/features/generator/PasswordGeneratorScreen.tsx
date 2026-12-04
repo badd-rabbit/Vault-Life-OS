@@ -91,7 +91,7 @@ export function PasswordGeneratorScreen(): JSX.Element {
       <header>
         <h1 className="text-2xl font-semibold text-text-primary">Generate password</h1>
         <p className="text-sm text-text-secondary mt-1">
-          Create strong passwords with configurable rules. Generated locally using cryptographically secure randomness.
+          Create strong passwords with configurable rules. Generated locally using cryptographically secure method.
         </p>
       </header>
 
@@ -239,9 +239,6 @@ export function PasswordGeneratorScreen(): JSX.Element {
               <p className="text-sm text-text-muted">Strength: No password generated</p>
             )}
           </div>
-          <p className="text-xs text-text-muted mt-2">
-            Copy uses clipboard auto-clear. Strength is a local heuristic and not a guarantee.
-          </p>
         </div>
       </section>
     </div>
