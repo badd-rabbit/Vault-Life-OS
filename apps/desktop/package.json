@@ -20,6 +20,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:smoke": "vitest run test/smoke",
+    "smoke:gui": "node scripts/gui-smoke.mjs",
     "native:node22": "node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
     "native:electron45": "node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
     "pack": "npm run build && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true})\" && electron-builder --dir && node -e \"require('fs').rmSync('node_modules/better-sqlite3-multiple-ciphers/build/Release',{recursive:true,force:true});console.log('using prebuilds')\"",
