@@ -315,7 +315,7 @@ export function DashboardScreen(): JSX.Element {
 
   return (
     <div className="space-y-6">
-      <ScrollReveal>
+      <ScrollReveal className="h-full [&>section]:h-full">
         <header>
           <h1 className="text-2xl font-semibold text-text-primary">Dashboard</h1>
           <p className="text-sm text-text-secondary mt-1">Quick overview of your workspace.</p>
@@ -323,7 +323,7 @@ export function DashboardScreen(): JSX.Element {
       </ScrollReveal>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Dashboard widgets">
-        <ScrollReveal><DashboardWidget
+        <ScrollReveal className="h-full [&>section]:h-full"><DashboardWidget
           title="Totals"
           description="Income totals by currency."
           state={totalsState}
@@ -356,7 +356,7 @@ export function DashboardScreen(): JSX.Element {
           )}
         </DashboardWidget></ScrollReveal>
 
-        <ScrollReveal><DashboardWidget
+        <ScrollReveal className="h-full [&>section]:h-full"><DashboardWidget
           title="Overdue tasks"
           description="Tasks that need attention."
           state={overdueState}
@@ -368,7 +368,7 @@ export function DashboardScreen(): JSX.Element {
           {projections && <TaskProjectionList items={projections.overdue} />}
         </DashboardWidget></ScrollReveal>
 
-        <ScrollReveal><DashboardWidget
+        <ScrollReveal className="h-full [&>section]:h-full"><DashboardWidget
           title="Income activity"
           description="Monthly income activity (last 12 months)."
           state={incomeActivityState}
@@ -401,7 +401,7 @@ export function DashboardScreen(): JSX.Element {
           )}
         </DashboardWidget></ScrollReveal>
 
-        <ScrollReveal><DashboardWidget
+        <ScrollReveal className="h-full [&>section]:h-full"><DashboardWidget
           title="Recent credentials"
           description="Recently updated credential items. Secrets are never shown in dashboard previews."
           state={recentState}
@@ -459,7 +459,7 @@ export function DashboardScreen(): JSX.Element {
           )}
         </DashboardWidget></ScrollReveal>
 
-        <ScrollReveal><DashboardWidget
+        <ScrollReveal className="h-full [&>section]:h-full"><DashboardWidget
           title="Upcoming tasks"
           description="What is coming up next."
           state={upcomingState}
@@ -471,11 +471,11 @@ export function DashboardScreen(): JSX.Element {
           {projections && <TaskProjectionList items={projections.upcoming} />}
         </DashboardWidget></ScrollReveal>
 
-        <ScrollReveal><DashboardWidget title="World clocks" description="Local-only time zones." state="ready">
+        <ScrollReveal className="h-full [&>section]:h-full"><DashboardWidget title="World clocks" description="Local-only time zones." state="ready">
           <WorldClocksWidget />
         </DashboardWidget></ScrollReveal>
 
-        <ScrollReveal><DashboardWidget
+        <ScrollReveal className="h-full [&>section]:h-full"><DashboardWidget
           title="Vault protection status"
           description="Local vault security overview."
           state={protectionState}
