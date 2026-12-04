@@ -89,3 +89,6 @@ apps/desktop/biometric.key.json
 .rovodev/
 .tabnine/
 
+
+# Private/local-only docs
+.private/
